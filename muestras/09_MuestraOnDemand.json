@@ -1,0 +1,79 @@
+{
+  "hits": {
+    "total": {
+      "value": 3,
+      "relation": "eq"
+    },
+    "hits": [
+      {
+        "_index": ".ds-itnow-asm-2026.10.25-000003",
+        "_id": "fixture-20261103141415_3_1001_849",
+        "_score": null,
+        "_source": {
+          "fecha": "20261103141415",
+          "idPaso": 3,
+          "idRobot": 1001,
+          "idTest": 849,
+          "idError": 0,
+          "type": "Result",
+          "technology": "SELENIUM",
+          "id": "20261103141415_3_1001_849",
+          "@timestamp": "2026-11-03T14:14:15+01:00",
+          "onDemand": "true",
+          "onDemandIdPeticion": "268",
+          "onDemandFechaPeticion": "2026-11-03 14:12:55.45"
+        },
+        "sort": [
+          1793711655000,
+          "20261103141415_3_1001_849"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.10.25-000003",
+        "_id": "fixture-20261103141419_4_1001_849",
+        "_score": null,
+        "_source": {
+          "fecha": "20261103141419",
+          "idPaso": 4,
+          "idRobot": 1001,
+          "idTest": 849,
+          "idError": 0,
+          "type": "Result",
+          "technology": "SELENIUM",
+          "id": "20261103141419_4_1001_849",
+          "@timestamp": "2026-11-03T14:14:19+01:00",
+          "onDemand": "true",
+          "onDemandIdPeticion": "268",
+          "onDemandFechaPeticion": "2026-11-03 14:12:55.45"
+        },
+        "sort": [
+          1793711659000,
+          "20261103141419_4_1001_849"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.10.25-000003",
+        "_id": "fixture-20261103141424_5_1001_849",
+        "_score": null,
+        "_source": {
+          "fecha": "20261103141424",
+          "idPaso": 5,
+          "idRobot": 1001,
+          "idTest": 849,
+          "idError": 18,
+          "type": "Result",
+          "technology": "SELENIUM",
+          "id": "20261103141424_5_1001_849",
+          "@timestamp": "2026-11-03T14:14:24+01:00",
+          "onDemand": "true",
+          "onDemandIdPeticion": "268",
+          "onDemandFechaPeticion": "2026-11-03 14:12:55.45"
+        },
+        "sort": [
+          1793711664000,
+          "20261103141424_5_1001_849"
+        ]
+      }
+    ]
+  }
+}

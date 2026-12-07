@@ -1,0 +1,4 @@
+{
+  "url": "https://destino.example.invalid/alertas",
+  "authorizationEnv": "ASM_WEBHOOK_AUTHORIZATION"
+}

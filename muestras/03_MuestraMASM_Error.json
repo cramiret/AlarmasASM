@@ -1,0 +1,98 @@
+{
+  "hits": {
+    "total": {
+      "value": 3,
+      "relation": "eq"
+    },
+    "hits": [
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126063844_1_14_100125",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126063844",
+          "idPaso": 1,
+          "idRobot": 14,
+          "idTest": 100125,
+          "idError": 0,
+          "nombrePaso": "1 - Abrir app",
+          "tiempoPaso": 1.31,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 06:38:44",
+          "technology": "MASM",
+          "id": "20261126063844_1_14_100125",
+          "@timestamp": "2026-11-26T06:38:44+01:00",
+          "idCliente": "1",
+          "idGrupTest": 10,
+          "nombreTest": "Circuito móvil A",
+          "nombreRobot": "Robot móvil A"
+        },
+        "sort": [
+          1795671524000,
+          "20261126063844_1_14_100125"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126063844_2_14_100125",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126063844",
+          "idPaso": 2,
+          "idRobot": 14,
+          "idTest": 100125,
+          "idError": 0,
+          "nombrePaso": "2 - Login",
+          "tiempoPaso": 13.725,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 06:38:44",
+          "technology": "MASM",
+          "id": "20261126063844_2_14_100125",
+          "@timestamp": "2026-11-26T06:38:44+01:00",
+          "idCliente": "1",
+          "idGrupTest": 10,
+          "nombreTest": "Circuito móvil A",
+          "nombreRobot": "Robot móvil A"
+        },
+        "sort": [
+          1795671524000,
+          "20261126063844_2_14_100125"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126063844_3_14_100125",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126063844",
+          "idPaso": 3,
+          "idRobot": 14,
+          "idTest": 100125,
+          "idError": 1,
+          "nombrePaso": "3 - Tarea : Consulta de los últimos movimientos de la cuenta",
+          "tiempoPaso": 0,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 06:38:44",
+          "technology": "MASM",
+          "id": "20261126063844_3_14_100125",
+          "@timestamp": "2026-11-26T06:38:44+01:00",
+          "idCliente": "1",
+          "idGrupTest": 10,
+          "nombreTest": "Circuito móvil A",
+          "nombreRobot": "Robot móvil A",
+          "errorMsg": "Expected condition failed: waiting for presence of element located by: By.xpath: //*[@text='back' or @contentDescription='Volver' or @text='Volver'] (tried for 20 second(s) with 500 milliseconds interval)",
+          "aiErrorClass": "Revisión circuito",
+          "aiErrorReason": "CV model very confident (0.995)",
+          "harFile": "20261126063844_100125.zip",
+          "pathError": "20261126063844_100125.png",
+          "urlFailed": "20261126063844_100125.zip",
+          "pathVideo": "20261126063844_100125.mp4"
+        },
+        "sort": [
+          1795671524000,
+          "20261126063844_3_14_100125"
+        ]
+      }
+    ]
+  }
+}

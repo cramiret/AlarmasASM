@@ -1,0 +1,178 @@
+{
+  "hits": {
+    "total": {
+      "value": 7,
+      "relation": "eq"
+    },
+    "hits": [
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071634_1_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071634",
+          "idPaso": 1,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "1 - Home",
+          "tiempoPaso": 0.875,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:16:34",
+          "technology": "SELENIUM",
+          "id": "20261126071634_1_19_256",
+          "@timestamp": "2026-11-26T07:16:34+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673794000,
+          "20261126071634_1_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071636_2_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071636",
+          "idPaso": 2,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "2 - Click Castellano",
+          "tiempoPaso": 1.711,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:16:36",
+          "technology": "SELENIUM",
+          "id": "20261126071636_2_19_256",
+          "@timestamp": "2026-11-26T07:16:36+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673796000,
+          "20261126071636_2_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071643_3_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071643",
+          "idPaso": 3,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "3 - Login [ANONIMIZADO]",
+          "tiempoPaso": 5.842,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:16:43",
+          "technology": "SELENIUM",
+          "id": "20261126071643_3_19_256",
+          "@timestamp": "2026-11-26T07:16:43+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673803000,
+          "20261126071643_3_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071646_4_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071646",
+          "idPaso": 4,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "4 - Inversiones",
+          "tiempoPaso": 1.773,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:16:46",
+          "technology": "SELENIUM",
+          "id": "20261126071646_4_19_256",
+          "@timestamp": "2026-11-26T07:16:46+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673806000,
+          "20261126071646_4_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071724_5_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071724",
+          "idPaso": 5,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "5 - Click Fondos y Buscar fondos",
+          "tiempoPaso": 3.128,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:17:24",
+          "technology": "SELENIUM",
+          "id": "20261126071724_5_19_256",
+          "@timestamp": "2026-11-26T07:17:24+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673844000,
+          "20261126071724_5_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071810_6_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071810",
+          "idPaso": 6,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "6 - Click comprar",
+          "tiempoPaso": 0.687,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:18:10",
+          "technology": "SELENIUM",
+          "id": "20261126071810_6_19_256",
+          "@timestamp": "2026-11-26T07:18:10+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673890000,
+          "20261126071810_6_19_256"
+        ]
+      },
+      {
+        "_index": ".ds-itnow-asm-2026.11.24-000004",
+        "_id": "fixture-20261126071811_7_19_256",
+        "_score": null,
+        "_source": {
+          "fecha": "20261126071811",
+          "idPaso": 7,
+          "idRobot": 19,
+          "idTest": 256,
+          "idError": 0,
+          "nombrePaso": "7 - Validar NEXTRET",
+          "tiempoPaso": 0.844,
+          "type": "Result",
+          "fechaProcesado": "2026-11-26 07:18:11",
+          "technology": "SELENIUM",
+          "id": "20261126071811_7_19_256",
+          "@timestamp": "2026-11-26T07:18:11+01:00",
+          "idCliente": "1"
+        },
+        "sort": [
+          1795673891000,
+          "20261126071811_7_19_256"
+        ]
+      }
+    ]
+  }
+}

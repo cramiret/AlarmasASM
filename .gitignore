@@ -1,0 +1,18 @@
+target/
+dist/
+estado-preview.json*
+config/*.local.properties
+lib/mssql-jdbc.jar
+
+# Configuracion privada y archivos locales
+.env
+.env.*
+!.env.example
+*.log
+*.key
+*.pfx
+*.p12
+config/perfiles/*.local.json
+.DS_Store
+
+/alarmas-asm.jar

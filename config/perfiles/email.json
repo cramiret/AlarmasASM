@@ -1,0 +1,11 @@
+{
+  "smtpHost": "smtp.example.invalid",
+  "smtpPort": 587,
+  "tls": "STARTTLS",
+  "auth": true,
+  "usernameEnv": "ASM_SMTP_USER",
+  "passwordEnv": "ASM_SMTP_PASSWORD",
+  "from": "alarmas@example.invalid",
+  "to": ["operacion@example.invalid"],
+  "subjectPrefix": "Alarmas ASM"
+}
