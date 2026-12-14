@@ -1,5 +1,5 @@
 package asm;
-import asm.Model.*;
+import net.nextret.alarmas.asm.dominio.Model.*;
 import java.nio.file.*;
 import java.nio.channels.*;
 import java.util.*;
@@ -29,16 +29,21 @@ public final class Main {
         if(args.length<3) throw new IllegalArgumentException("Faltan archivos JSON");
         String source=p.getProperty("source.key","");
         if(source.isEmpty() || source.length()>128) throw new IllegalArgumentException("source.key obligatorio, maximo 128 caracteres");
-        OfflineReader reader=new OfflineReader(source,p.getProperty("error.codes",""),p.getProperty("technologies","SELENIUM,MASM"));
+        OfflineReader reader;
         List<Path> paths=new ArrayList<Path>(); for(int i=2;i<args.length;i++) paths.add(Paths.get(args[i]));
-        List<Event> events=reader.read(paths); // Validar toda la entrada antes de escribir.
         Map<String,Integer> summary=new TreeMap<String,Integer>();
         int sent=0;
         if("sql".equals(args[0])) {
             if(!"true".equals(p.getProperty("sql.writeEnabled"))) throw new IllegalArgumentException("Para persistir confirmar sql.writeEnabled=true en la configuracion local");
-            try(JdbcStore db=new JdbcStore(p)) { for(Event e:events) count(summary,db.process(e)); }
+            try(JdbcStore db=new JdbcStore(p)) {
+                reader=reader(p,source,db.clientIndices());
+                List<Event> events=reader.read(paths); // Catalogo y entrada completos antes de escribir alarmas.
+                for(Event e:events) count(summary,db.process(e));
+            }
             sent=new NotificationDispatcher(p).dispatch();
         } else {
+            reader=reader(p,source,ClientIndexCatalog.preview(p));
+            List<Event> events=reader.read(paths);
             Path state=Paths.get(p.getProperty("preview.state","estado-preview.json")).toAbsolutePath();
             Files.createDirectories(state.getParent());
             try(FileChannel channel=FileChannel.open(Paths.get(state.toString()+".lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
@@ -51,6 +56,9 @@ public final class Main {
             }
         }
         System.out.println("Resultados="+summary+"; excluidos="+reader.excluded+"; notificacionesAceptadas="+sent+"; envio="+("sql".equals(args[0]) && Boolean.parseBoolean(p.getProperty("notifications.enabled","false")) ? "HABILITADO" : "DESACTIVADO"));
+    }
+    private static OfflineReader reader(Properties p,String source,ClientIndexCatalog clients) {
+        return new OfflineReader(source,p.getProperty("technologies","SELENIUM,MASM"),clients);
     }
     private static void count(Map<String,Integer> m,String key) {m.put(key,m.containsKey(key)?m.get(key)+1:1);}
 }

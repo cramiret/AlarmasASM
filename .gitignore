@@ -16,3 +16,25 @@ config/perfiles/*.local.json
 .DS_Store
 
 /alarmas-asm.jar
+
+# Informes y truststores locales
+diagnosticos/
+*.jks
+/certs/
+/reportes/
+/reportes-traza/
+/reportes-beta-24h/
+/ejecuciones-sql/
+/resultados-notificaciones/
+/resultados-webhook/
+/muestras/notificaciones.local.json
+/resultados-elastic-mail/
+/historial-envios-mail/
+*.dpapi
+*.dpapi.bak
+
+# Estado privado del servicio y vistas de ejecucion
+/estado-local/
+
+/reportes-preproductivo/
+/scripts-generados/

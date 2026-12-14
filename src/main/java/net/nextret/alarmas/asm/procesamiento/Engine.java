@@ -1,5 +1,5 @@
-package asm;
-import asm.Model.*;
+package net.nextret.alarmas.asm.procesamiento;
+import net.nextret.alarmas.asm.dominio.Model.*;
 
 /** Evaluacion del MISMO paso. No correlaciona ejecuciones ni infiere cambios de paso. */
 public final class Engine {

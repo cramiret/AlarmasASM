@@ -1,4 +1,4 @@
-﻿/* scriptTestingTrigger.sql
+/* scriptTestingTrigger.sql
    SQL Server 2008 R2. Ejecutar COMPLETO en SSMS tras instalar la ultima version
    de scriptAlarmasASM.sql. No instala ni modifica el trigger ni el esquema.
 

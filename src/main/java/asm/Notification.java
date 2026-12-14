@@ -1,5 +1,7 @@
 package asm;
-import asm.Model.*;
+
+import net.nextret.alarmas.asm.dominio.Model;
+import net.nextret.alarmas.asm.dominio.Model.*;
 import com.google.gson.*;
 import java.util.*;
 

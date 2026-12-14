@@ -1,6 +1,20 @@
+# AlarmasASM v0.1
+
+**Entrega vigente:** [despliegue PRE por archivos](README_PREPRODUCTIVO.md): Elastic HTTPS, MASM BETA, reportes, webhook y recuperacion local. Iniciar con `00_carga-inicial.cmd` y continuar con `01_servicio-continuo.cmd`. Compilar con `build-preproductivo.sh` o `.cmd`.
+
+Lo que sigue documenta los prototipos anteriores con SQL/correo; no describe el JAR PRE actual.
+
 # Alarmas ASM v0.1 con webhook y correo
 
-Java 8, SQL Server 2008 R2, base UserManagement. Esta entrega implementa el lector de respuestas JSON de Elasticsearch, un motor del mismo paso y un adaptador JDBC para el ultimo esquema beta. Incluye webhook y correo por perfil, con cola durable. No contiene cliente REST de Elasticsearch. No usa la web de Kibana como endpoint REST.
+Integracion de prueba Elastic MASM BETA de 1 a 100 horas con correo por incidencia DOWN, sin SQL: [README_ELASTIC_MAIL_24H.md](README_ELASTIC_MAIL_24H.md). Pregunta las horas y permite credenciales en configuracion local protegida con DPAPI Windows. Conserva recibos locales para reanudar sin repetir aceptados.
+
+Comprobador independiente de SMTP y webhook local, sin SQL ni Elastic: [README_PRUEBAS_NOTIFICACIONES.md](README_PRUEBAS_NOTIFICACIONES.md). JAR separado con correo HTML/texto, fechas UTC y locales del PC y envio unico al destinatario de pruebas.
+
+Ensayo periodico de dos horas con SQL y reporte HTML/JSON: [README_PILOTO_SQL.md](README_PILOTO_SQL.md). Incluye un JAR separado sin envios, lectura cada dos minutos y deduplicacion durable; usa tolerancias fijas 2/1 sin consultar perfiles. La prueba independiente de 24 horas y su historial estan en [README_MASM_BETA_24H.md](README_MASM_BETA_24H.md).
+
+Diagnostico HTTPS independiente para Java 8: ver [README_ELASTIC.md](README_ELASTIC.md). No activa todavia la lectura periodica REST.
+
+Java 8, SQL Server 2008 R2, base UserManagement. El ejecutable principal procesa respuestas JSON de Elasticsearch, con un motor del mismo paso y un adaptador JDBC para el ultimo esquema beta. Incluye webhook y correo por perfil, con cola durable. La prueba independiente [README_REPORTE.md](README_REPORTE.md) consulta REST por HTTPS y reconstruye incidencias de tres horas en JSON/HTML sin SQL ni envios; el lector periodico productivo aun esta pendiente. No usa la web de Kibana como endpoint REST.
 
 
 ## Activar webhook o correo por perfil (v0.1)
@@ -70,19 +84,31 @@ El complemento `sql/01_progreso_y_deduplicacion.sql` crea dos tablas nuevas:
 
 Por documento, en una transaccion: reservar el origen con `sp_getapplock`, comprobar recibo, leer estado y tolerancias, evaluar, persistir alarma/detalle/evento, cerrar mediante el trigger si procede, registrar recibo y actualizar progreso informativo; despues COMMIT. Si falla cualquier paso, se hace ROLLBACK y al reintentar no se vuelve a contar lo que ya quedo consolidado. No se realizan llamadas de red de notificaciones dentro de esa transaccion.
 
-En una futura consulta REST se avanzara el limite de ventana solo tras consumir todas sus paginas sin errores, tambien en ventanas vacias. Tras reiniciar se releera con solapamiento: los recibos impiden contar de nuevo. No se guarda un PIT como checkpoint durable. No purgar recibos hasta acordar toda la politica de relectura/retencion.
+El piloto REST de dos horas avanza el limite de ventana solo tras consumir todas sus paginas sin errores, tambien en ventanas vacias. Tras reiniciar se relee con solapamiento: los recibos impiden contar de nuevo. No se guarda un PIT como checkpoint durable. No purgar recibos hasta acordar toda la politica de relectura/retencion.
 
 Si hay una activa o un cierre anterior del paso pero no hay recibos consolidados, el modo SQL se detiene: importar estado antiguo requiere una politica de bootstrap, no se presupone que la nueva tabla de deduplicacion ya lo protege.
 
 El origen `source.key` debe identificar el mismo conjunto logico de datos en todos los reinicios; no usar un nombre aleatorio o un nombre diferente por archivo. Todas las instancias que escriban el mismo conjunto de alarmas deben usar ese origen y respetar la reserva. El bloqueo no protege frente a escritores externos que no sigan este protocolo.
+
+## Cliente por indice de Elasticsearch
+
+`dbo.Clientes.IndexElasticCliente` determina el cliente: por ejemplo `itnow-asm` corresponde a idCliente=1 y `bsm-asm` a idCliente=2. El modo SQL lee este catalogo existente al comenzar cada lote y no lo modifica. Debe disponer de permiso SELECT sobre dbo.Clientes. Un indice asignado mas de una vez, una asignacion invalida o un documento de indice desconocido detienen el lote antes de escribir alarmas.
+
+El lector admite el nombre logico exacto y el formato de indice fisico observado en las muestras: `.ds-itnow-asm-2026.09.21-000001`. Extrae `itnow-asm` para consultar el catalogo; el cambio de fecha/generacion por rollover conserva el cliente. No hace coincidencias parciales: `itnow-asm-extra` requiere su propia entrada. No infiere nombres de aliases ni otros formatos desconocidos. IndexElasticCliente debe contener un solo nombre literal en minusculas, sin URL, espacios ni comodines; los clientes sin indice configurado se omiten del catalogo.
+
+`_source.idCliente` es opcional. Si aparece, debe ser entero y coincidir con el catalogo; una contradiccion es error. No se modifica el documento original para añadirlo. Se conservan `_index` fisico y `_id` originales para deduplicar. Un recibo SQL que ya pertenece a otro cliente provoca error: no se reasignan silenciosamente documentos ya consolidados. La propiedad de un indice con historico debe conservarse; cambiarla requiere una migracion explicita, tambien para los estados de simulacion previos.
+
+En preview no se consulta SQL. `preview.clientIndices=itnow-asm:1` define el catalogo de simulacion; admite varias entradas separadas por comas, por ejemplo `itnow-asm:1,bsm-asm:2`. Las copias locales de configuraciones anteriores deben añadir esa propiedad. No existe un cliente por defecto cuando falta la relacion.
+
+`sql/05_validar_clientes_indices.sql` (revision 2) permite comprobar el catalogo real desde SSMS sobre UserManagement (SQL Server 2008 R2). Es solo lectura: muestra contexto, catalogo con nombres invalidos/duplicados, las asociaciones itnow-asm=1 y bsm-asm=2, ocho ejemplos de resolucion con rollover/rechazo y diez pruebas del validador de nombres. Se esperan OK en las dos asociaciones, OK_* en los ocho casos y OK en las diez pruebas de nombres; clientes sin indice pueden aparecer SIN_INDICE_CONFIGURADO. Corrige un falso ERROR_NOMBRE_INDICE observado en ambos nombres validos; la revision anterior se conserva en sql/revisiones/05_validar_clientes_indices_r1.sql solo como referencia. No escribe datos, no ejecuta el motor ni notificaciones. Esta prueba SQL no sustituye comprobar despues el driver y la conexion JDBC desde Java.
 
 Los eventos anteriores al ultimo consolidado del mismo paso se registran TARDIO sin reevaluar el estado; los nuevos documentos con igual timestamp se registran AMBIGUO. Necesitan revision/reconciliacion posterior. Esta politica conservadora evita reaperturas silenciosas, pero no reconstruye contadores historicos automaticamente.
 
 ## Reglas implementadas
 
 - `Result` admitido; `GroupedResult` y `onDemand=true` excluidos antes de validar IDs.
-- Se normalizan IDs numericos/string sin truncar decimales; cliente ausente es error. Se conserva `MASM`, no se renombra a APPIUM.
-- Codigo 0 = OK. Los codigos de error admitidos se configuran explicitamente (`1,18,24` observados); un codigo desconocido detiene la carga y no recupera una alarma.
+- Se normalizan IDs numericos/string sin truncar decimales; el cliente se obtiene del catalogo por indice y no necesita venir en el documento. Se conserva `MASM`, no se renombra a APPIUM.
+- Codigo entero 0 = OK; cualquier entero distinto de cero es fallo, sea conocido o no, conforme a la regla confirmada por el usuario. No se requiere catalogo ni se consulta la antigua propiedad error.codes. Valores ausentes, no numericos, fraccionarios o fuera del rango int siguen siendo errores de validacion; no se convierten en OK. La prueba de trazabilidad [README_TRAZA_MASM.md](README_TRAZA_MASM.md) muestra los registros originales y bloquea seguimientos con datos invalidos cuya continuidad no se puede validar.
 - WARNING desde el primer fallo (W=1 en este prototipo). DOWN usa ToleranciaDown; UP usa ToleranciaUp. M=1 cierra al primer OK. Con M>1 se reutiliza EjecucionesConsecutivas y EnRecuperacion; un fallo interrumpe la recuperacion y reinicia en 1. Se conserva DOWN al interrumpir recuperacion, salvo politica explicita siempre warning.
 - El motor conserva la ultima severidad en el cierre y rellena TipoCierre=RECUPERACION, MotivoCierre, FechaFinIncidenciaUtc y FechaUpUtc. El trigger copia a cerradas y borra detalle/eventos. La evidencia del ultimo fallo se conserva en el resumen aunque el cierre sea por OK.
 - Con notifications.enabled=false no se generan envios ni se rellena FechaEnvioDownUtc/FechaEnvioUpUtc; con true se actualizan solo tras aceptacion tecnica. No hay recordatorios ni alertas sin datos. La ausencia de perfil de envio no impide persistir alarmas en esta version.
@@ -120,6 +146,7 @@ Se incluyen Gson 2.13.2, Jakarta Mail 2.0.1 y Jakarta Activation 2.0.1 (bytecode
 - `build.sh`: JDK 9+ mediante JAVA_HOME, compilacion `--release 8`, tests y empaquetado.
 - `build.cmd`: reconstruccion en Windows con JDK 8 mediante JAVA_HOME, tests y empaquetado.
 - `src/test/java/asm/OfflineTests.java`: pruebas de reglas, normalizacion, duplicados, reinicio y tardios. NotificationTests prueba HTTP/SMTP contra receptores efimeros exclusivamente en 127.0.0.1; OutboxTests usa dobles JDBC para validar perfiles y snapshots, no sustituye SQL Server. SQL requiere pruebas reales en el servidor; no se ha probado su conexion ni transaccionalidad con un motor SQL disponible en esta sesion.
+- `src/test/java/asm/ClientIndexCatalogTests.java`: catalogo leido con dobles JDBC, varios clientes, rollover, asignaciones duplicadas/desconocidas, contradicciones en idCliente y reinicio de evidencia sin idCliente en _source.
 
 Fuentes de dependencias/documentacion:
 - https://github.com/google/gson (Gson, licencia Apache 2.0)

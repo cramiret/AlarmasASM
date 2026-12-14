@@ -1,6 +1,8 @@
 package asm;
+
+import net.nextret.alarmas.asm.dominio.Model;
 import com.google.gson.*;
-import asm.Model.Event;
+import net.nextret.alarmas.asm.dominio.Model.Event;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -9,13 +11,12 @@ import java.util.*;
 
 public final class OfflineReader {
     public int excluded;
-    private final Set<Integer> errors;
     private final Set<String> technologies;
     private final String source;
-    public OfflineReader(String source, String errorCodes, String technologies) {
-        this.source=source; this.errors=new HashSet<Integer>();
-        for(String s:errorCodes.split(",")) if(!s.trim().isEmpty()) this.errors.add(Integer.valueOf(s.trim()));
-        if(this.errors.contains(0)) throw new IllegalArgumentException("0 es OK, no puede configurarse como error");
+    private final ClientIndexCatalog clients;
+    public OfflineReader(String source, String technologies, ClientIndexCatalog clients) {
+        this.source=source;
+        this.clients=Objects.requireNonNull(clients,"Catalogo de clientes obligatorio");
         this.technologies=new HashSet<String>(Arrays.asList(technologies.split(",")));
     }
     public List<Event> read(List<Path> paths) throws IOException {
@@ -27,17 +28,19 @@ public final class OfflineReader {
                 if(response.has("_shards") && response.getAsJsonObject("_shards").get("failed").getAsInt()!=0) throw new IllegalArgumentException("Respuesta con shards fallidos");
                 JsonArray hits=response.getAsJsonObject("hits").getAsJsonArray("hits");
                 for(JsonElement hit:hits) {
-                    JsonObject h=hit.getAsJsonObject(), s=h.getAsJsonObject("_source");
-                    String demand=optional(s,"onDemand");
-                    if("true".equalsIgnoreCase(demand) || "GroupedResult".equals(optional(s,"type"))) { excluded++; continue; }
-                    if(demand!=null && !"false".equalsIgnoreCase(demand)) throw new IllegalArgumentException("onDemand no reconocido");
-                    if(!"Result".equals(required(s,"type"))) throw new IllegalArgumentException("Tipo de documento no admitido");
-                    all.add(normalize(h));
+                    Event event=accept(hit.getAsJsonObject());if(event!=null)all.add(event);
                 }
             } catch(RuntimeException e) { throw new IllegalArgumentException("Archivo " + path.getFileName() + ": " + e.getMessage(),e); }
         }
         Collections.sort(all,Comparator.comparing((Event e)->e.time).thenComparing(e->e.index).thenComparing(e->e.documentId));
         return all;
+    }
+    public Event accept(JsonObject hit) {
+        JsonObject s=hit.getAsJsonObject("_source");String demand=optional(s,"onDemand");
+        if("true".equalsIgnoreCase(demand) || "GroupedResult".equals(optional(s,"type"))) {excluded++;return null;}
+        if(demand!=null && !"false".equalsIgnoreCase(demand)) throw new IllegalArgumentException("onDemand no reconocido");
+        if(!"Result".equals(required(s,"type"))) throw new IllegalArgumentException("Tipo de documento no admitido");
+        return normalize(hit);
     }
     public Event normalize(JsonObject h) {
         Event e=new Event(); e.source=h.getAsJsonObject("_source"); JsonObject s=e.source;
@@ -46,11 +49,13 @@ public final class OfflineReader {
         e.resultId=bounded(required(s,"id"),256,"id");
         e.technology=bounded(required(s,"technology"),50,"technology");
         if(!technologies.contains(e.technology)) throw new IllegalArgumentException("Tecnologia no habilitada: " + e.technology);
-        e.client=integer(s,"idCliente"); e.test=integer(s,"idTest"); e.step=integer(s,"idPaso");
+        e.client=clients.resolve(e.index);
+        if(optional(s,"idCliente")!=null && integer(s,"idCliente")!=e.client)
+            throw new IllegalArgumentException("idCliente del documento no coincide con el cliente del indice");
+        e.test=integer(s,"idTest"); e.step=integer(s,"idPaso");
         e.robot=integer(s,"idRobot"); e.error=integer(s,"idError");
         if(e.client<1 || e.test<1 || e.step<1 || e.robot<1) throw new IllegalArgumentException("IDs funcionales deben ser positivos");
         e.group=optional(s,"idGrupTest")==null ? null : integer(s,"idGrupTest");
-        if(e.error!=0 && !errors.contains(e.error)) throw new IllegalArgumentException("Codigo de error sin clasificar: " + e.error);
         e.ok=e.error==0;
         e.time=OffsetDateTime.parse(required(s,"@timestamp")).toInstant();
         if(e.time.getNano()%1000000!=0) throw new IllegalArgumentException("Timestamp con precision mayor a milisegundos");

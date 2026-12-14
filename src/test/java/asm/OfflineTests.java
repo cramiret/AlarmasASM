@@ -1,5 +1,8 @@
 package asm;
-import asm.Model.*;
+
+import net.nextret.alarmas.asm.dominio.Model;
+import net.nextret.alarmas.asm.procesamiento.Engine;
+import net.nextret.alarmas.asm.dominio.Model.*;
 import com.google.gson.*;
 import java.nio.file.*;
 import java.time.Instant;
@@ -40,7 +43,7 @@ public final class OfflineTests {
         check(!Model.hex(Model.digest("ab","c")).equals(Model.hex(Model.digest("a","bc"))),"Claves con longitudes sin ambiguedad de delimitador");
         check(!Model.hex(Model.digest("src","idx","ID")).equals(Model.hex(Model.digest("src","idx","id"))),"Identidad sensible a mayusculas");
 
-        OfflineReader reader=new OfflineReader("test-source","1,18,24","SELENIUM,MASM");
+        OfflineReader reader=new OfflineReader("test-source","SELENIUM,MASM",new ClientIndexCatalog(Collections.singletonMap("itnow-asm",1)));
         List<Path> files=Arrays.asList(Paths.get("muestras/02_MuestraSelenium_OK.json"),Paths.get("muestras/03_MuestraMASM_Error.json"),Paths.get("muestras/09_MuestraOnDemand.json"));
         List<Event> events=reader.read(files);
         check(events.size()==10 && reader.excluded==3,"Muestras: 10 resultados, 3 excluidos");
@@ -49,9 +52,17 @@ public final class OfflineTests {
         check(sample.time.equals(Instant.parse("2026-11-26T05:38:44Z")),"Offset convertido correctamente a UTC");
         JsonObject hit=new JsonObject(); hit.addProperty("_index",sample.index); hit.addProperty("_id",sample.documentId); hit.add("_source",sample.source.deepCopy());
         hit.getAsJsonObject("_source").remove("idCliente");
-        fails(()->reader.normalize(hit),"No inventar cliente ausente");
+        check(reader.normalize(hit).client==1,"Cliente ausente se resuelve por el indice configurado");
+        hit.getAsJsonObject("_source").addProperty("idCliente",2);
+        fails(()->reader.normalize(hit),"Rechazar cliente del documento distinto al del indice");
         hit.add("_source",sample.source.deepCopy()); hit.getAsJsonObject("_source").addProperty("idError",999);
-        fails(()->reader.normalize(hit),"Codigo desconocido no recupera");
+        check(!reader.normalize(hit).ok,"Todo codigo no cero cuenta como fallo, aunque no estuviera catalogado");
+        hit.getAsJsonObject("_source").addProperty("idError",-1);
+        check(!reader.normalize(hit).ok,"Codigo negativo no cero tambien es fallo");
+        hit.getAsJsonObject("_source").addProperty("idError",1.5);
+        fails(()->reader.normalize(hit),"No truncar codigos de error decimales");
+        hit.getAsJsonObject("_source").remove("idError");
+        fails(()->reader.normalize(hit),"Un codigo ausente no se convierte en OK");
         hit.getAsJsonObject("_source").addProperty("idError",1); hit.getAsJsonObject("_source").addProperty("idTest",1.5);
         fails(()->reader.normalize(hit),"No truncar IDs decimales");
 

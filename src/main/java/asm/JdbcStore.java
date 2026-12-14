@@ -1,5 +1,8 @@
 package asm;
-import asm.Model.*;
+
+import net.nextret.alarmas.asm.dominio.Model;
+import net.nextret.alarmas.asm.procesamiento.Engine;
+import net.nextret.alarmas.asm.dominio.Model.*;
 import java.sql.*;
 import java.time.Instant;
 import java.util.*;
@@ -11,31 +14,46 @@ public final class JdbcStore implements AutoCloseable {
     private final Properties config;
     private final Set<String> warningTours;
     private final Engine engine=new Engine();
+    private final boolean notificationsAllowed;
+    private boolean sessionLease;
     public JdbcStore(Properties p) throws Exception {
+        this(p,SqlConnections.open(p),true);
+    }
+    JdbcStore(Properties p,Connection connection,boolean notificationsAllowed) throws Exception {
+        this.notificationsAllowed=notificationsAllowed;
+        if(!notificationsAllowed && Boolean.parseBoolean(p.getProperty("notifications.enabled","false"))){connection.close();throw new IllegalArgumentException("Esta prueba no admite notificaciones");}
         config=new Properties(); config.putAll(p);
         source=p.getProperty("source.key");
         warningTours=new HashSet<String>(Arrays.asList(p.getProperty("alwaysWarningTours", "").split(",")));
-        db=SqlConnections.open(p);
+        db=connection;
         db.setAutoCommit(false);
         try(PreparedStatement st=db.prepareStatement("SELECT is_disabled FROM sys.triggers WHERE object_id=OBJECT_ID('dbo.TR_AlarmasActivasASM_ArchivarCierre') AND parent_id=OBJECT_ID('dbo.AlarmasActivasASM') AND is_instead_of_trigger=0"); ResultSet rs=st.executeQuery()) {
             if(!rs.next() || rs.getBoolean(1)) throw new SQLException("Falta trigger AFTER DELETE habilitado");
         } catch(Exception e) { db.close(); throw e; }
         db.rollback();
     }
+    public ClientIndexCatalog clientIndices() throws SQLException {
+        try {return ClientIndexCatalog.load(db);} finally {db.rollback();}
+    }
     public String process(Event e) throws Exception {
+        return processDetailed(e).status;
+    }
+    public ProcessResult processDetailed(Event e) throws Exception {
+        ProcessResult outcome=new ProcessResult(e);
         try {
             // Serializa al consumidor por origen, tambien entre procesos diferentes.
-            try(CallableStatement st=db.prepareCall("{? = call sys.sp_getapplock(?, ?, ?, ?)}")) {
+            if(!sessionLease)try(CallableStatement st=db.prepareCall("{? = call sys.sp_getapplock(?, ?, ?, ?)}")) {
                 st.registerOutParameter(1,Types.INTEGER); st.setString(2,"asm:"+source);
                 st.setString(3,"Exclusive"); st.setString(4,"Transaction"); st.setInt(5,10000); st.execute();
                 if(st.getInt(1)<0) throw new SQLException("No se pudo reservar el origen de lectura");
             }
             byte[] hash=Model.digest(source,e.index,e.documentId);
-            try(PreparedStatement st=db.prepareStatement("SELECT FuenteClave,IndiceElastic,DocumentoElastic FROM dbo.AlarmasResultadosProcesados WHERE DocumentoHash=?")) {
+            try(PreparedStatement st=db.prepareStatement("SELECT FuenteClave,IndiceElastic,DocumentoElastic,idCliente FROM dbo.AlarmasResultadosProcesados WHERE DocumentoHash=?")) {
                 st.setBytes(1,hash);
                 try(ResultSet rs=st.executeQuery()) { if(rs.next()) {
                     if(!source.equals(rs.getString(1)) || !e.index.equals(rs.getString(2)) || !e.documentId.equals(rs.getString(3))) throw new SQLException("Colision de huella de documento");
-                    db.rollback(); return "DUPLICADO";
+                    if(e.client!=rs.getInt(4)) throw new SQLException("El indice cambio de cliente respecto del recibo previo; revisar asignacion antes de continuar");
+                    db.rollback(); outcome.status="DUPLICADO";return outcome;
                 }}
             }
             String result;
@@ -49,17 +67,24 @@ public final class JdbcStore implements AutoCloseable {
             } else {
                 Policy policy=policy(e);
                 Alarm previous=load(e);
+                outcome.before=previous==null?"SIN_INCIDENCIA":previous.state;outcome.counterBefore=previous==null?0:previous.counter;
+                outcome.recoveryBefore=previous!=null && previous.recovering;
                 if(last==null && (previous!=null || hasClosed(e))) {
                     throw new SQLException("Hay historico/estado previo sin recibos para este paso; acordar bootstrap antes de procesar");
                 }
                 Decision decision=engine.evaluate(e,previous,policy);
+                outcome.action=decision.event;
+                outcome.after=decision.alarm==null?"SIN_INCIDENCIA":decision.close?"RECUPERADA":decision.alarm.state;
+                outcome.counterAfter=decision.alarm==null?0:decision.alarm.counter;
+                outcome.recoveryAfter=decision.alarm!=null && decision.alarm.recovering;
                 if(decision.alarm==null) result="SIN_INCIDENCIA";
                 else {
                     if(previous==null) requireMetadata(e);
                     int id=save(e,decision,previous==null);
+                    outcome.incidenceId=id;outcome.opened=previous==null;outcome.closed=decision.close;
                     if(!e.ok) detail(id,e);
-                    if(decision.close || !"FALLO_REPETIDO".equals(decision.event)) event(id,e,decision.event);
-                    NotificationOutbox.enqueue(db,config,e,decision,previous,id);
+                    if(decision.close || !"FALLO_REPETIDO".equals(decision.event) || Boolean.parseBoolean(config.getProperty("events.includeRepeated","false"))) event(id,e,decision,previous);
+                    if(notificationsAllowed && Boolean.parseBoolean(config.getProperty("notifications.enabled","false")))NotificationOutbox.enqueue(db,config,e,decision,previous,id);
                     if(decision.close) {
                         try(PreparedStatement st=db.prepareStatement("DELETE FROM dbo.AlarmasActivasASM WHERE IncidenciaId=?")) {
                             st.setInt(1,id); if(st.executeUpdate()!=1) throw new SQLException("Cierre no encontro incidencia");
@@ -80,7 +105,7 @@ public final class JdbcStore implements AutoCloseable {
                     ins.setString(1,source); timestamp(ins,2,e.time); ins.executeUpdate();
                 }
             }
-            db.commit(); return result;
+            db.commit();outcome.status=result;return outcome;
         } catch(Exception ex) { try { db.rollback(); } catch(SQLException rollback) { ex.addSuppressed(rollback); } throw ex; }
     }
     private boolean hasClosed(Event e) throws SQLException {
@@ -90,6 +115,7 @@ public final class JdbcStore implements AutoCloseable {
         }
     }
     private Policy policy(Event e) throws SQLException {
+        if("FIXED".equals(config.getProperty("engine.policySource")))return new Policy(ElasticConnectionTest.positive(config,"engine.toleranciaError",2),ElasticConnectionTest.positive(config,"engine.toleranciaUp",1),false);
         try(PreparedStatement st=db.prepareStatement("SELECT ToleranciaDown,ToleranciaUp FROM dbo.AlarmasTestConfig WHERE idTest=? AND idCliente=?")) {
             st.setInt(1,e.test); st.setInt(2,e.client);
             try(ResultSet rs=st.executeQuery()) {
@@ -144,9 +170,7 @@ public final class JdbcStore implements AutoCloseable {
         v.put("NameTest",e.testName); v.put("NamePaso",e.stepName); v.put("NameRobot",e.robotName);
         v.put("NameIdentificador",e.resultId); v.put("Entorno",e.technology); v.put("TipoError",e.errorText);
         v.put("ClaseErrorIa",e.aiClass); v.put("DescErrorIa",e.aiReason); v.put("FechaResultadoUtc",e.time);
-        v.put("PathCaptura",OfflineReader.optional(e.source,"pathError")); v.put("PathVideo",OfflineReader.optional(e.source,"pathVideo"));
-        v.put("PathHar",OfflineReader.optional(e.source,"harFile")); v.put("UrlFailed",OfflineReader.optional(e.source,"urlFailed"));
-        v.put("Browser",OfflineReader.bounded(OfflineReader.optional(e.source,"browser"),50,"browser"));
+        v.putAll(TechnologyDetails.map(e));
         write("AlarmasActivasDetalle",id,v,true);
     }
     private int write(String table,int id,LinkedHashMap<String,Object> values,boolean insert) throws SQLException {
@@ -172,11 +196,39 @@ public final class JdbcStore implements AutoCloseable {
             return id;
         }
     }
-    private void event(int id,Event e,String name) throws SQLException {
+    private void event(int id,Event e,Decision decision,Alarm previous) throws SQLException {
         try(PreparedStatement st=db.prepareStatement("INSERT INTO dbo.AlarmasActivasEventos (IncidenciaId,FechaEventoUtc,NameEvento,DescEvento) VALUES (?,?,?,?)")) {
-            st.setInt(1,id); timestamp(st,2,e.time); st.setNString(3,name);
-            st.setNString(4,"Resultado="+e.resultId+"; cambio registrado por el motor"); st.executeUpdate();
+            st.setInt(1,id); timestamp(st,2,e.time); st.setNString(3,decision.event);
+            com.google.gson.JsonObject description=new com.google.gson.JsonObject();description.addProperty("resultadoId",e.resultId);description.addProperty("indiceElastic",e.index);description.addProperty("documentoElastic",e.documentId);
+            description.addProperty("idError",e.error);description.addProperty("idRobot",e.robot);description.addProperty("estadoAnterior",previous==null?"SIN_INCIDENCIA":previous.state);
+            description.addProperty("contadorAnterior",previous==null?0:previous.counter);description.addProperty("estadoPosterior",decision.close?"RECUPERADA":decision.alarm.state);
+            description.addProperty("contadorPosterior",decision.alarm.counter);description.addProperty("enRecuperacion",decision.alarm.recovering);
+            description.addProperty("enRecuperacionAnterior",previous!=null && previous.recovering);
+            st.setNString(4,new com.google.gson.Gson().toJson(description));st.executeUpdate();
         }
+    }
+    public void acquirePollingLease() throws SQLException {
+        try(CallableStatement st=db.prepareCall("{? = call sys.sp_getapplock(?, ?, ?, ?)}")) {
+            st.registerOutParameter(1,Types.INTEGER);st.setString(2,"asm:"+source);st.setString(3,"Exclusive");st.setString(4,"Session");st.setInt(5,1000);st.execute();
+            if(st.getInt(1)<0)throw new SQLException("Otra ejecucion tiene reservado el mismo origen");sessionLease=true;db.commit();
+        }
+    }
+    public Instant checkpoint() throws SQLException {
+        try(PreparedStatement st=db.prepareStatement("SELECT VentanaHastaUtc FROM dbo.AlarmasLecturaProgreso WHERE FuenteClave=?")) {
+            st.setNString(1,source);try(ResultSet rs=st.executeQuery()){return rs.next()?instant(rs,1):null;}
+        }finally{db.rollback();}
+    }
+    public void completeWindow(Instant until) throws SQLException {
+        if(!sessionLease)throw new SQLException("Avanzar checkpoint requiere reserva de sesion");
+        try {
+            try(PreparedStatement st=db.prepareStatement("UPDATE dbo.AlarmasLecturaProgreso SET VentanaHastaUtc=?,FechaActualizacionUtc=SYSUTCDATETIME() WHERE FuenteClave=? AND (VentanaHastaUtc IS NULL OR VentanaHastaUtc<=?)")) {
+                timestamp(st,1,until);st.setNString(2,source);timestamp(st,3,until);
+                if(st.executeUpdate()==0)try(PreparedStatement ins=db.prepareStatement("INSERT INTO dbo.AlarmasLecturaProgreso (FuenteClave,VentanaHastaUtc,FechaActualizacionUtc) VALUES (?,?,SYSUTCDATETIME())")) {
+                    ins.setNString(1,source);timestamp(ins,2,until);ins.executeUpdate();
+                }
+            }
+            db.commit();
+        }catch(SQLException e){db.rollback();throw e;}
     }
     private static void requireMetadata(Event e) throws SQLException {
         if(e.group==null || e.testName==null || e.stepName==null || e.robotName==null) throw new SQLException("Faltan nombres o idGrupTest obligatorios por el esquema; no se inventan valores");

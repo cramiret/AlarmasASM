@@ -1,5 +1,5 @@
 package asm;
-import asm.Model.*;
+import net.nextret.alarmas.asm.dominio.Model.*;
 import java.sql.*;
 import java.util.*;
 
