@@ -465,7 +465,7 @@ public final class AlmacenEstadoLocal implements AutoCloseable {
         });
         vista(generacion, "AlarmasActivasEventos.json", archivos, writer -> {
             writer.beginArray(); diario.recorrer((posicion, tx) -> {
-                if (!tx.has("evento")) return;
+                if (!tx.has("evento") || !Arrays.asList("WARNING", "DOWN", "RECUPERACION").contains(tx.getAsJsonObject("evento").get("accion").getAsString())) return;
                 JsonObject activo = activas.get(tx.get("clave").getAsString());
                 if (activo != null && activo.getAsJsonObject("alarma").get("id").equals(tx.getAsJsonObject("evento").get("incidenciaId")))
                     new Gson().toJson(tx.get("evento"), writer);

@@ -40,7 +40,7 @@ public final class DespachadorWebhook {
                 if(fallidos.contains(id) || siguientes.containsKey(id) && Instant.now().isBefore(siguientes.get(id)))continue;
                 Instant inicio=Instant.now().truncatedTo(ChronoUnit.MILLIS);long reloj=System.nanoTime();
                 int http=0;String codigo="RED_O_TLS";
-                try {http=transporte.enviar(aviso);codigo="HTTP_"+http;}catch(Exception e){if(e instanceof InterruptedException)Thread.currentThread().interrupt();}
+                try {http=transporte.enviar(aviso);codigo="HTTP_"+http;}catch(Exception e){codigo=codigoFallo(e);if(e instanceof InterruptedException)Thread.currentThread().interrupt();}
                 boolean aceptado=http>=200 && http<300;
                 almacen.registrarIntento(id,inicio,http,Math.max(0,(System.nanoTime()-reloj)/1000000),aceptado,codigo);
                 if(!aceptado)fallidos.add(id);enviados++;progreso=true;
@@ -49,6 +49,16 @@ public final class DespachadorWebhook {
             if(!progreso)break;
         }
         return enviados;
+    }
+    public static String codigoFallo(Exception e) {
+        if(e instanceof UnknownHostException)return "DNS_NO_RESUELTO";
+        if(e instanceof SocketTimeoutException)return "TIEMPO_AGOTADO";
+        if(e instanceof ConnectException)return "CONEXION_RECHAZADA";
+        if(e instanceof NoRouteToHostException)return "SIN_RUTA";
+        if(e instanceof javax.net.ssl.SSLException)return "ERROR_TLS";
+        if(e instanceof IllegalArgumentException)return "CONFIG_O_PAYLOAD";
+        if(e instanceof InterruptedException || e instanceof InterruptedIOException)return "INTERRUMPIDO";
+        return "ERROR_IO";
     }
     public static Transporte http(Properties p) {
         final String destino=p.getProperty("webhook.url","");URI uri=URI.create(destino);

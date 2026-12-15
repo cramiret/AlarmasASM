@@ -154,6 +154,30 @@ public final class ExportadorScriptsSqlTests {
             check(Files.size(repetida.getArchivo()) == 3, "Conserva evidencia del archivo modificado"); Files.write(repetida.getArchivo(), correcto);
         }
     }
+    static void contadores(Path raiz,Path ejemplos) throws Exception {
+        Path salida=raiz.resolve("sql");
+        try(AlmacenEstadoLocal a=AlmacenEstadoLocal.abrir(raiz.resolve("estado"),config())) {
+            a.iniciarCarga(BASE,BASE.plusSeconds(3600),false,true);
+            for(int n=1;n<=4;n++)a.aplicar(evento(n,19,TOUR_A));
+            ExportadorScriptsSql exp=new ExportadorScriptsSql();Resultado corte=exp.exportar(a,salida);
+            String body=cuerpo(contenido(corte.getArchivo()));
+            check(body.split("INSERT INTO dbo.\\[AlarmasActivasEventos\\]",-1).length-1==2,"Solo WARNING y DOWN, sin dos eventos repetidos");
+            check(body.split("Contador consolidado:",-1).length-1==1,"Un solo volcado de contador por tramo de repeticiones");
+            check(body.contains("[EjecucionesConsecutivas]=4"),"Contador final conserva cuatro fallos");
+            check(!body.contains("FALLO_REPETIDO"),"Script no persiste accion FALLO_REPETIDO ni su descripcion");
+            check(body.contains("@Contadores") && body.contains("El contador SQL no coincide"),"Contador condicionado a recibos nuevos y estado previo");
+            check(corte.getResumen().get("resultadosIncluidos").getAsInt()==4,"Recibos de deduplicacion conservados");
+            a.aplicar(evento(5,0,TOUR_A));Resultado cierre=exp.exportar(a,salida);body=cuerpo(contenido(cierre.getArchivo()));
+            check(body.split("INSERT INTO dbo.\\[AlarmasActivasEventos\\]",-1).length-1==3,"Cierre agrega solo UP");
+            check(body.contains("N'UP'") && !body.contains("FALLO_REPETIDO"),"Tres clases de evento SQL");
+            check(body.indexOf("Contador consolidado:")<body.indexOf("DELETE FROM dbo.AlarmasActivasASM"),"Consolida antes de cerrar por trigger");
+            if(ejemplos!=null)PruebaContadoresSql.escribir(ejemplos,corte,cierre);
+            Resultado repetida=exp.exportar(a,salida);check(repetida.getArchivo().equals(cierre.getArchivo()),"Repetir exportacion conserva identidad de formato 2");
+        }
+        try(AlmacenEstadoLocal a=AlmacenEstadoLocal.abrir(raiz.resolve("estado"),config())) {
+            Resultado r=new ExportadorScriptsSql().exportar(a,salida);check(!cuerpo(contenido(r.getArchivo())).contains("FALLO_REPETIDO"),"Reinicio conserva filtro de eventos");
+        }
+    }
     static void errores(Path raiz) throws Exception {
         try (AlmacenEstadoLocal a = AlmacenEstadoLocal.abrir(raiz.resolve("estado"), config())) {
             a.iniciarCarga(BASE, BASE.plusSeconds(3600), false, true); Event e = evento(1, 1, TOUR_A); e.group = null; a.aplicar(e);
@@ -193,6 +217,7 @@ public final class ExportadorScriptsSqlTests {
     public static void main(String[] args) throws Exception {
         Path temporal = Files.createTempDirectory("asm-exportador-test-");
         try {
+            contadores(temporal.resolve("contadores"),args.length==1?Paths.get(args[0]):null);
             flujo(temporal.resolve("flujo"), args.length == 1 ? Paths.get(args[0]) : null); errores(temporal.resolve("errores"));
             System.out.println("OK: " + comprobaciones + " comprobaciones de generacion y publicacion SQL. Ejecucion nativa pendiente.");
         } finally {

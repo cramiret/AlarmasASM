@@ -64,6 +64,21 @@ public final class ServicioAlarmasTests {
                 check(Files.size(reporte.carpeta.resolve("intentos-webhook.jsonl"))>0,"Auditoria webhook");
                 try(java.util.stream.Stream<Path> files=Files.list(cfg.sql)){check(files.anyMatch(f->f.toString().endsWith(".sql")),"SQL generado sin conexion");}
             }
+            // 0 significa exactamente 120 segundos, con un unico SQL al terminar 00.
+            p.setProperty("state.directory",raiz.resolve("cero").toString());p.setProperty("sql.directory",raiz.resolve("sql-cero").toString());cfg=new ConfiguracionServicio(p);
+            elastic.datos.add(0,hit("antiguo",T.minusSeconds(121),19));elastic.datos.add(hit("repetido",T.minusSeconds(20),19));
+            try(AlmacenEstadoLocal a=AlmacenEstadoLocal.abrir(cfg.estado,cfg.identidad())) {
+                ServicioAlarmas servicio=new ServicioAlarmas(cfg,a,elastic,webhook,reporte,()->true);servicio.inicial(0,false,true,T);
+                check(a.estado().getAsJsonObject("cargaInicial").get("desdeUtc").getAsString().equals(T.minusSeconds(120).toString()),"0 horas usa 120 segundos exactos");
+                check(a.estado().get("resultadosProcesados").getAsInt()==3,"No procesa resultado anterior al tramo de 120 segundos");
+                java.nio.file.Path vistas=a.generarVistas();JsonArray eventos=JsonParser.parseString(new String(Files.readAllBytes(vistas.resolve("AlarmasActivasEventos.json")),StandardCharsets.UTF_8)).getAsJsonArray();
+                check(eventos.size()==2,"Vista SQL de eventos excluye repetidos");
+                check(a.activas().get(0).getAsJsonObject().getAsJsonObject("alarma").get("counter").getAsInt()==3,"Repetido actualiza contador local");
+                try(java.util.stream.Stream<Path> files=Files.list(cfg.sql)){check(files.filter(f->f.toString().endsWith(".sql")).count()==1,"Un solo script al finalizar 00");}
+            }
+            elastic.datos.remove(0);elastic.datos.remove(elastic.datos.size()-1);
+            // Vuelve a la configuracion original para probar la carga interrumpida.
+            p.setProperty("sql.directory",raiz.resolve("sql").toString());
             // Prefix committed before a page failure, then reopen and finish original 00 N.
             p.setProperty("state.directory",raiz.resolve("interrumpido").toString());cfg=new ConfiguracionServicio(p);elastic.fallar=true;
             try(AlmacenEstadoLocal a=AlmacenEstadoLocal.abrir(cfg.estado,cfg.identidad())) {

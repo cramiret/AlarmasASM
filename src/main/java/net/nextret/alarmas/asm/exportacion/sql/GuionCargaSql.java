@@ -10,6 +10,7 @@ import net.nextret.alarmas.asm.dominio.Model;
 /** Cuerpo de carga acumulativa; el exportador lo ejecuta como lote anidado en TRY/CATCH. */
 final class GuionCargaSql {
     private final EsquemaCargaSql.Salida salida;
+    private final Map<Integer, MapeadorIncidenciaSql.Filas> contadoresPendientes = new LinkedHashMap<Integer, MapeadorIncidenciaSql.Filas>();
     private final JsonObject identidad;
     private final String fuente;
     private final MapeadorIncidenciaSql mapeador = new MapeadorIncidenciaSql();
@@ -41,6 +42,7 @@ final class GuionCargaSql {
         l("EXEC @Reserva=sys.sp_getapplock @Resource=@Recurso,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;");
         l("IF @Reserva<0 RAISERROR(N'No se pudo reservar el origen para la carga.',16,1);");
         l("DECLARE @Mapa TABLE(IdLocal int PRIMARY KEY, IdSql int NULL, idCliente int, Entorno nvarchar(50), idTest int, idPaso int, Inicio datetime2(3), EstadoAnterior nvarchar(50), ContadorAnterior int, RecuperandoAnterior bit, IdentificadorAnterior nvarchar(256), DownAnterior datetime2(3));");
+        l("DECLARE @Contadores TABLE(IdLocal int PRIMARY KEY, ContadorAntes int, EstadoAntes nvarchar(50), RecuperandoAntes bit, IdentificadorAntes nvarchar(256), DownAntes datetime2(3));");
         for (Map.Entry<String, JsonElement> par : identidad.getAsJsonObject("clientes").entrySet()) {
             String indice = v(par.getKey());
             l("IF NOT EXISTS (SELECT 1 FROM dbo.Clientes WITH (HOLDLOCK) WHERE idCliente=" + par.getValue().getAsInt() + " AND "
@@ -62,7 +64,11 @@ final class GuionCargaSql {
         String hash = LiteralesSql.sha256(huella), fecha = v(Instant.parse(texto(tx, "fechaUtc", 64)));
         String seguimiento = "idCliente=" + cliente + " AND Entorno COLLATE Latin1_General_BIN2=" + v(entorno) + " COLLATE Latin1_General_BIN2 AND idTest=" + test + " AND idPaso=" + paso;
         MapeadorIncidenciaSql.Filas filas = clase.equals("APLICADO") ? mapeador.mapear(tx) : null;
-        if (filas != null) resolver(filas);
+        boolean repetido = filas != null && tx.get("accion").getAsString().equals("FALLO_REPETIDO");
+        if (filas != null) {
+            if (!repetido) volcarContador(filas.getIncidenciaIdLocal());
+            resolver(filas);
+        }
         l("IF EXISTS (SELECT 1 FROM dbo.AlarmasResultadosProcesados WITH (UPDLOCK,HOLDLOCK) WHERE DocumentoHash=" + hash + ")");
         l("BEGIN");
         if (filas != null) l(" IF @IdSql IS NULL RAISERROR(N'Hay un recibo aplicado sin su incidencia activa o cerrada; revisar la restauracion.',16,1);");
@@ -74,13 +80,20 @@ final class GuionCargaSql {
         l("END ELSE BEGIN");
         if (clase.equals("APLICADO") || clase.equals("SIN_INCIDENCIA"))
             l(" IF EXISTS (SELECT 1 FROM dbo.AlarmasResultadosProcesados WITH (UPDLOCK,HOLDLOCK) WHERE FuenteClave=@Fuente AND " + seguimiento + " AND EstadoProceso IN ('APLICADO','SIN_INCIDENCIA') AND FechaResultadoUtc>=" + fecha + ") RAISERROR(N'Carga fuera de orden o recibos incompletos; revisar antes de continuar.',16,1);");
-        if (filas != null) aplicar(filas, tx.getAsJsonObject("evento").get("contadorAntes").getAsInt());
+        if (filas != null) {
+            if (repetido) {
+                int local = filas.getIncidenciaIdLocal();
+                l(" IF @IdSql IS NULL RAISERROR(N'Falta la incidencia del contador pendiente.',16,1);");
+                l(" IF NOT EXISTS (SELECT 1 FROM @Contadores WHERE IdLocal="+local+") INSERT INTO @Contadores SELECT IdLocal,ContadorAnterior,EstadoAnterior,RecuperandoAnterior,IdentificadorAnterior,DownAnterior FROM @Mapa WHERE IdLocal="+local+";");
+            } else aplicar(filas, tx.getAsJsonObject("evento").get("contadorAntes").getAsInt());
+        }
         else if (clase.equals("SIN_INCIDENCIA"))
             l(" IF EXISTS (SELECT 1 FROM dbo.AlarmasActivasASM WITH (UPDLOCK,HOLDLOCK) WHERE " + seguimiento + ") RAISERROR(N'Un OK sin incidencia local coincide con una activa en SQL.',16,1);");
         l(" INSERT INTO dbo.AlarmasResultadosProcesados(DocumentoHash,FuenteClave,IndiceElastic,DocumentoElastic,idCliente,Entorno,idTest,idPaso,FechaResultadoUtc,FechaProcesoUtc,EstadoProceso) VALUES("
                 + hash + ",@Fuente," + v(indice) + "," + v(documento) + "," + cliente + "," + v(entorno) + "," + test + "," + paso + "," + fecha + ",SYSUTCDATETIME()," + v(clase) + ");");
         l(" SET @Nuevos=@Nuevos+1;"); l("END;");
         if (filas != null) {
+            if (repetido) contadoresPendientes.put(filas.getIncidenciaIdLocal(), filas);
             Map<String, Object> r = filas.getResumen();
             l("UPDATE @Mapa SET EstadoAnterior=" + v(r.get("Estado")) + ",ContadorAnterior=" + v(r.get("EjecucionesConsecutivas"))
                     + ",RecuperandoAnterior=" + v(r.get("EnRecuperacion")) + ",IdentificadorAnterior=" + v(r.get("NameIdentificador"))
@@ -128,7 +141,7 @@ final class GuionCargaSql {
             l(" DELETE FROM dbo.AlarmasActivasDetalle WHERE IncidenciaId=@IdSql;");
             l(insertar("AlarmasActivasDetalle", f.getDetalle(), true));
         }
-        l(insertar("AlarmasActivasEventos", f.getEvento(), true));
+        if (!f.getEvento().isEmpty()) l(insertar("AlarmasActivasEventos", f.getEvento(), true));
         if (f.esCierre()) {
             // Compatible tambien con FK NO ACTION de los hijos: el AFTER no puede saltarlas.
             l(" DELETE FROM dbo.AlarmasActivasDetalle WHERE IncidenciaId=@IdSql;");
@@ -139,6 +152,22 @@ final class GuionCargaSql {
                     + " AND TipoCierre=N'RECUPERACION' AND FechaFinIncidenciaUtc=" + v(r.get("FechaFinIncidenciaUtc")) + ") RAISERROR(N'El trigger no archivo correctamente la incidencia.',16,1);");
             l(" SET @Cierres=@Cierres+1;");
         }
+    }
+    /** Un UPDATE por tramo de repeticiones; se vuelca antes de una transicion o al finalizar la carga. */
+    private void volcarContador(int local) throws IOException {
+        MapeadorIncidenciaSql.Filas f=contadoresPendientes.remove(local);if(f==null)return;
+        Map<String,Object> r=f.getResumen();
+        l("IF EXISTS (SELECT 1 FROM @Contadores WHERE IdLocal="+local+") BEGIN");
+        l(" SELECT @IdSql=IdSql FROM @Mapa WHERE IdLocal="+local+";");
+        l(" IF NOT EXISTS (SELECT 1 FROM @Contadores p JOIN dbo.AlarmasActivasASM a WITH (UPDLOCK,HOLDLOCK) ON a.IncidenciaId=@IdSql WHERE p.IdLocal="+local
+            +" AND a.EjecucionesConsecutivas=p.ContadorAntes AND a.EnRecuperacion=p.RecuperandoAntes AND a.Estado COLLATE Latin1_General_BIN2=p.EstadoAntes COLLATE Latin1_General_BIN2 AND "
+            +igualdadTexto("a.NameIdentificador","p.IdentificadorAntes")+" AND ((a.FechaDownUtc IS NULL AND p.DownAntes IS NULL) OR a.FechaDownUtc=p.DownAntes) AND a.TipoCierre IS NULL) RAISERROR(N'El contador SQL no coincide con el estado previo esperado.',16,1);");
+        Map<String,Object> cambios=new LinkedHashMap<String,Object>();
+        for(String campo:Arrays.asList("EjecucionesConsecutivas","EnRecuperacion","NameIdentificador","FechaLastUpdateUtc"))cambios.put(campo,r.get(campo));
+        l(" -- Contador consolidado: sin evento ni detalle por repeticion.");
+        l(actualizar("AlarmasActivasASM",cambios,"IncidenciaId=@IdSql"));
+        l(" IF @@ROWCOUNT<>1 RAISERROR(N'Actualizacion de contador no univoca.',16,1);");
+        l(" DELETE FROM @Contadores WHERE IdLocal="+local+"; END;");
     }
     void intento(JsonObject tx) throws IOException {
         if (!tx.get("aceptado").getAsBoolean()) return;
@@ -157,6 +186,7 @@ final class GuionCargaSql {
         }
     }
     void terminar(JsonObject estado, long resultados) throws IOException {
+        for (Integer local : new ArrayList<Integer>(contadoresPendientes.keySet())) volcarContador(local);
         String hasta = valorFecha(estado, "limiteCompletadoUtc"), observado = valorFecha(estado, "maximoObservadoUtc");
         l("IF @Nuevos+@Duplicados<>" + resultados + " RAISERROR(N'El numero de recibos cargados no coincide con el archivo.',16,1);");
         l("IF NOT EXISTS (SELECT 1 FROM dbo.AlarmasLecturaProgreso WITH (UPDLOCK,HOLDLOCK) WHERE FuenteClave=@Fuente) BEGIN");

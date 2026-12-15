@@ -21,6 +21,41 @@ public final class CredencialesElastic {
         String file=p.getProperty("credentials.dpapiFile","").trim();if(file.isEmpty())return null;
         Properties secrets=read(Paths.get(file),protector);return pair(secrets,prefix);
     }
+    /** Las claves explicitas vacias solicitan solo los datos ausentes y los guardan localmente. */
+    public interface Entrada {
+        String usuario(String actual)throws IOException;
+        char[] password()throws IOException;
+    }
+    public static String[] obtener(Path archivo,Properties p,Entrada entrada)throws Exception {
+        String prefijo="auth.elastic.";
+        boolean explicitas=p.containsKey(prefijo+"username") || p.containsKey(prefijo+"password");
+        if(!explicitas && !p.getProperty("credentials.dpapiFile","").trim().isEmpty())return configured(p,"elastic");
+        String usuario=p.getProperty(prefijo+"username","");String clave=p.getProperty(prefijo+"password","");
+        boolean faltaUsuario=usuario.trim().isEmpty(),faltaClave=clave.trim().isEmpty();
+        if(!faltaUsuario && !faltaClave)return configured(p,"elastic");
+        if(faltaUsuario) {
+            String valor=entrada.usuario(usuario);
+            if(valor==null || valor.trim().isEmpty() || valor.contains(":"))throw new Failure("USUARIO_ELASTIC_INVALIDO");
+            usuario=valor.trim();
+        }
+        if(faltaClave) {
+            char[] chars=entrada.password();if(chars==null)throw new Failure("CREDENCIALES_CANCELADAS");
+            try{clave=new String(chars);if(clave.trim().isEmpty())throw new Failure("PASSWORD_ELASTIC_VACIA");}
+            finally{Arrays.fill(chars,'\0');}
+        }
+        if(usuario.contains(":"))throw new Failure("USUARIO_ELASTIC_INVALIDO");
+        Properties copia=new Properties();copia.putAll(p);copia.setProperty(prefijo+"username",usuario);copia.setProperty(prefijo+"password",clave);
+        Path destino=archivo.toAbsolutePath(),padre=destino.getParent();
+        Path temporal=Files.createTempFile(padre,"config-credenciales-",".tmp");
+        try {
+            try(Writer out=Files.newBufferedWriter(temporal,StandardCharsets.UTF_8)){copia.store(out,"Configuracion local AlarmasASM; contiene credenciales");}
+            try(java.nio.channels.FileChannel canal=java.nio.channels.FileChannel.open(temporal,StandardOpenOption.WRITE)){canal.force(true);}
+            try{Files.move(temporal,destino,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}
+            catch(AtomicMoveNotSupportedException e){Files.move(temporal,destino,StandardCopyOption.REPLACE_EXISTING);}
+        } finally {Files.deleteIfExists(temporal);}
+        p.setProperty(prefijo+"username",usuario);p.setProperty(prefijo+"password",clave);
+        System.out.println("Credenciales guardadas en la configuracion local.");return new String[]{usuario,clave};
+    }
     static String[] pair(Properties p,String prefix) {
         String user=p.getProperty(prefix+"username"),password=p.getProperty(prefix+"password");
         if(user==null || user.isEmpty() || password==null || password.isEmpty())throw new Failure("CREDENCIALES_LOCALES_INCOMPLETAS");

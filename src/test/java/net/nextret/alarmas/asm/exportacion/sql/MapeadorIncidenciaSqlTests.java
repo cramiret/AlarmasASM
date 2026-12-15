@@ -65,7 +65,8 @@ public final class MapeadorIncidenciaSqlTests {
         comprobar(r.getResumen().get("FechaUpUtc").equals(r.getResumen().get("FechaFinIncidenciaUtc")) && r.getResumen().get("TipoCierre").equals("RECUPERACION"), "Datos exigidos por el trigger de cierre");
         comprobar(r.getResumen().get("EjecucionesConsecutivas").equals(1) && r.getResumen().get("EnRecuperacion").equals(true), "Cierre reutiliza contador para OK");
         comprobar(r.getResumen().get("DescErrorIa").equals(evento(3, 123456).aiReason), "Texto IA largo sin truncar");
-        comprobar(m.mapear(repetido).getEvento().get("NameEvento").equals("FALLO_REPETIDO"), "Historial contiene avances sin cambio de estado");
+        comprobar(m.mapear(repetido).getEvento().isEmpty(), "Fallo repetido no genera evento SQL");
+        comprobar(r.getEvento().get("NameEvento").equals("UP"), "Recuperacion exportada como UP");
         JsonObject desc = JsonParser.parseString((String) w.getEvento().get("DescEvento")).getAsJsonObject();
         comprobar(desc.get("eventoId").getAsLong() == w.getEventoIdLocal() && desc.getAsJsonObject("resultado").get("documentId").getAsString().equals("doc-1"), "Descripcion del evento permite trazabilidad al documento");
         falla(() -> w.getResumen().put("NamePaso", "modificado"), "Filas devueltas inmutables");

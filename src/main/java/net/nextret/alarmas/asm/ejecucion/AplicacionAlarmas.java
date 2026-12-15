@@ -36,13 +36,19 @@ public final class AplicacionAlarmas {
             if(inicial && !fase.equals("VACIO"))throw new IllegalStateException("00 solo con estado vacio; continuar con 01");
             if(!inicial && fase.equals("VACIO"))throw new IllegalStateException("Ejecutar primero 00");
             int horas=0,intervalo=0;boolean enviar=false,sql=false;
-            if(inicial){horas=numero(entrada,"Ultimas horas (1..240): ",1,240);enviar=siNo(entrada,"Enviar notificaciones webhook S/N: ");sql=siNo(entrada,"Generar scripts SQL S/N: ");}
+            if(inicial){horas=numero(entrada,"Ultimas horas (0..240; 0 = ultimos 120 segundos): ",0,240);enviar=siNo(entrada,"Enviar notificaciones webhook S/N: ");sql=siNo(entrada,"Generar scripts SQL S/N: ");}
             else intervalo=numero(entrada,"Intervalo entre lecturas en segundos (1..86400; sugerido 60..300): ",1,86400);
-            String[] claves=CredencialesElastic.configured(p,"elastic");
-            if(claves==null) {
-                String u=System.getenv("ASM_ELASTIC_USER"),s=System.getenv("ASM_ELASTIC_PASSWORD");
-                if(u==null || s==null)throw new IllegalArgumentException("Configurar auth.elastic.username/password o ejecutar configurar-credenciales.cmd");claves=new String[]{u,s};
-            }
+            String[] claves=CredencialesElastic.obtener(archivo,p,new CredencialesElastic.Entrada() {
+                public String usuario(String actual)throws IOException {
+                    System.out.print("Usuario Elastic"+(actual.isEmpty()?"": " ["+actual+"]")+": ");System.out.flush();
+                    String valor=entrada.readLine();if(valor==null)throw new EOFException("Entrada finalizada");return valor;
+                }
+                public char[] password()throws IOException {
+                    Console consola=System.console();if(consola!=null)return consola.readPassword("Password Elastic (oculta): ");
+                    System.out.print("Password Elastic (entrada sin consola interactiva): ");System.out.flush();
+                    String valor=entrada.readLine();return valor==null?null:valor.toCharArray();
+                }
+            });
             ClienteElasticHttps elastic=new ClienteElasticHttps(p,claves[0],claves[1]);Arrays.fill(claves,null);
             DespachadorWebhook webhook=new DespachadorWebhook(DespachadorWebhook.http(p),ConfiguracionServicio.entero(p,"webhook.maxPerCycle",100,1,10000),ConfiguracionServicio.entero(p,"webhook.retrySeconds",30,1,86400));
             ReporteServicio reporte=new ReporteServicio(cfg.reportes);

@@ -48,7 +48,7 @@ public final class ExportadorScriptsSql {
             almacen.recorrerTransacciones(tx -> { if (!tx.get("tipo").getAsString().equals("EXPORTACION")) corte[0] = tx.get("secuencia").getAsLong(); });
             String modo = opciones.modo == Modo.APLICAR ? "carga" : "prueba";
             String estadoId = UUID.fromString(estado.get("estadoId").getAsString()).toString();
-            String id = "sql1-" + estadoId + "-" + corte[0] + "-" + modo + "-" + opciones.base;
+            String id = "sql2-" + estadoId + "-" + corte[0] + "-" + modo + "-" + opciones.base;
             String nombre = id + ".sql";
             Path carpeta = destino.toAbsolutePath().normalize(); Files.createDirectories(carpeta);
             try (FileChannel canal = FileChannel.open(carpeta.resolve("exportacion.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
@@ -98,7 +98,7 @@ public final class ExportadorScriptsSql {
                         } else if (tipo.equals("INTENTO")) {
                             guion.intento(tx); if (tx.get("aceptado").getAsBoolean()) aceptados[0]++;
                         } else if (!Arrays.asList("INICIO", "PROGRESO", "SINCRONIZACION", "CONTINUO", "EXPORTACION").contains(tipo)) {
-                            throw new IllegalArgumentException("Transaccion no soportada por el formato SQL 1");
+                            throw new IllegalArgumentException("Transaccion no soportada por el formato SQL 2");
                         }
                     });
                     if (resultados[0] != estado.get("resultadosProcesados").getAsLong()) throw new IOException("El estado y los recibos no coinciden");
@@ -117,7 +117,7 @@ public final class ExportadorScriptsSql {
             }
             String hash = Model.hex(digest.digest());
             JsonObject reporte = new JsonObject();
-            reporte.addProperty("formato", 1); reporte.addProperty("exportacionId", id); reporte.addProperty("estadoId", estado.get("estadoId").getAsString());
+            reporte.addProperty("formato", 2); reporte.addProperty("exportacionId", id); reporte.addProperty("estadoId", estado.get("estadoId").getAsString());
             reporte.addProperty("hastaSecuencia", corte); reporte.addProperty("base", opciones.base); reporte.addProperty("modo", opciones.modo.name());
             reporte.addProperty("sqlEjecutadoPorJava", false); reporte.addProperty("archivoSql", finalSql.getFileName().toString());
             reporte.addProperty("codificacion", "UTF-16LE con BOM"); reporte.addProperty("sha256", hash); reporte.addProperty("bytes", bytes);
@@ -140,7 +140,7 @@ public final class ExportadorScriptsSql {
         }
     }
     private void cabecera(EsquemaCargaSql.Salida s, long corte) throws IOException {
-        s.linea("-- AlarmasASM: carga acumulativa SQL Server 2008 R2. Formato 1; hasta secuencia " + corte + ".");
+        s.linea("-- AlarmasASM: carga acumulativa SQL Server 2008 R2. Formato 2; hasta secuencia " + corte + ".");
         s.linea("-- Ejecutar completo en SSMS como lote independiente. No modifica el esquema ni los perfiles.");
         s.linea("-- @ConfirmarCarga=0 prueba y revierte filas; los contadores IDENTITY pueden avanzar.");
         s.linea("USE " + LiteralesSql.identificador(opciones.base) + ";"); s.linea("GO");

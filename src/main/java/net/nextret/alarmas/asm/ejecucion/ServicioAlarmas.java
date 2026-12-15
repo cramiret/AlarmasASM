@@ -28,22 +28,22 @@ public final class ServicioAlarmas {
         normalizador=new NormalizadorResultado(config.propiedades.getProperty("state.source","ASM_MASM_BETA_PRE_V01"),"MASM",new CatalogoIndices(config.clientes));
     }
     public void inicial(int horas,boolean notificar,boolean sql,Instant hasta)throws Exception {
-        if(horas<1 || horas>240)throw new IllegalArgumentException("Horas: 1..240");
-        hasta=hasta.truncatedTo(ChronoUnit.MILLIS);almacen.iniciarCarga(hasta.minusSeconds(horas*3600L),hasta,notificar,sql);terminarCarga();
+        if(horas<0 || horas>240)throw new IllegalArgumentException("Horas: 0..240");
+        hasta=hasta.truncatedTo(ChronoUnit.MILLIS);almacen.iniciarCarga(hasta.minusSeconds(horas==0?120:horas*3600L),hasta,notificar,sql);terminarCarga();
     }
     public void terminarCarga()throws Exception {
         JsonObject pendiente;
         while(activo.getAsBoolean() && (pendiente=almacen.cargaPendiente())!=null) {
             Instant desde=Instant.parse(pendiente.get("desdePendienteUtc").getAsString()),hasta=Instant.parse(pendiente.get("hastaUtc").getAsString());
             Instant fin=desde.plusSeconds(config.minutosBloque*60L);if(fin.isAfter(hasta))fin=hasta;
-            ventana(desde,fin,pendiente.get("notificar").getAsBoolean());
+            ventana(desde,fin,pendiente.get("notificar").getAsBoolean(),fin.equals(hasta));
         }
     }
     public void prepararContinuo()throws Exception {
         if(almacen.estado().get("fase").getAsString().equals("VACIO"))throw new IllegalStateException("Ejecutar primero 00 con estado vacio");
         if(almacen.estado().get("fase").getAsString().equals("CONTINUO"))return;
         terminarCarga();if(!activo.getAsBoolean())return;
-        almacen.sincronizarActivas();webhook.despachar(almacen);salidas(new JsonObject());
+        almacen.sincronizarActivas();webhook.despachar(almacen);salidas(new JsonObject(),false);
     }
     public void continuo(Instant ahora)throws Exception {
         Instant desde=almacen.desdeSiguienteVentana(),hasta=ahora.truncatedTo(ChronoUnit.MILLIS);
@@ -52,10 +52,10 @@ public final class ServicioAlarmas {
             // La primera subventana tras una caida debe alcanzar el checkpoint previo.
             JsonElement limite=almacen.estado().get("limiteCompletadoUtc");
             if(!limite.isJsonNull() && fin.isBefore(Instant.parse(limite.getAsString())))fin=Instant.parse(limite.getAsString());
-            ventana(desde,fin,true);desde=fin;
+            ventana(desde,fin,true,fin.equals(hasta));desde=fin;
         }
     }
-    private void ventana(Instant desde,Instant hasta,boolean enviar)throws Exception {
+    private void ventana(Instant desde,Instant hasta,boolean enviar,boolean exportarSql)throws Exception {
         JsonObject ciclo=new JsonObject();ciclo.addProperty("inicioUtc",Instant.now().toString());ciclo.addProperty("desdeUtc",desde.toString());ciclo.addProperty("hastaUtc",hasta.toString());
         final long[] recibidos={0},nuevos={0},duplicados={0};JsonObject acciones=new JsonObject(),clases=new JsonObject();
         ElasticWindowReader lector=new ElasticWindowReader(config.propiedades,transporte);Exception fallo=null;
@@ -72,13 +72,13 @@ public final class ServicioAlarmas {
             almacen.confirmarVentana(desde,hasta);ciclo.addProperty("completa",true);
         } catch(Exception e){ciclo.addProperty("completa",false);ciclo.addProperty("error",e.getClass().getSimpleName());fallo=e;}
         ciclo.addProperty("recibidos",recibidos[0]);ciclo.addProperty("nuevos",nuevos[0]);ciclo.addProperty("duplicados",duplicados[0]);ciclo.add("acciones",acciones);ciclo.add("clasificaciones",clases);ciclo.add("lectura",lector.stats());
-        try {if(enviar)ciclo.addProperty("intentosWebhook",webhook.despachar(almacen));salidas(ciclo);}catch(Exception e){if(fallo==null)fallo=e;else fallo.addSuppressed(e);}
+        try {if(enviar)ciclo.addProperty("intentosWebhook",webhook.despachar(almacen));salidas(ciclo,exportarSql && fallo==null);}catch(Exception e){if(fallo==null)fallo=e;else fallo.addSuppressed(e);}
         if(fallo!=null)throw fallo;
         System.out.println("Ventana "+desde+" -> "+hasta+": nuevos="+nuevos[0]+", duplicados="+duplicados[0]+", eventos="+acciones);
     }
-    private void salidas(JsonObject ciclo)throws Exception {
+    private void salidas(JsonObject ciclo,boolean exportarSql)throws Exception {
         almacen.generarVistas();
-        if(almacen.generarSql()) {
+        if(exportarSql && almacen.generarSql()) {
             try {ExportadorScriptsSql.Resultado resultado=new ExportadorScriptsSql().exportar(almacen,config.sql);ciclo.addProperty("sql",resultado.getArchivo().getFileName().toString());}
             catch(Exception e){ciclo.addProperty("sqlError",e.getClass().getSimpleName());System.err.println("SQL no generado ("+e.getClass().getSimpleName()+"); el estado local permanece guardado. Revisar metadatos en las vistas locales.");}
         }

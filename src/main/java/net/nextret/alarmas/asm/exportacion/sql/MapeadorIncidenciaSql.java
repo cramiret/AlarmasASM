@@ -87,7 +87,9 @@ public final class MapeadorIncidenciaSql {
             detalle.put("UrlFailed", selenium ? texto(origen, "urlFailed", false, -1) : null);
         }
         Map<String, Object> filaEvento = new LinkedHashMap<String, Object>();
-        filaEvento.put("FechaEventoUtc", momento); filaEvento.put("NameEvento", accion); filaEvento.put("DescEvento", evento.toString());
+        if (Arrays.asList("WARNING", "DOWN", "RECUPERACION").contains(accion)) {
+            filaEvento.put("FechaEventoUtc", momento); filaEvento.put("NameEvento", accion.equals("RECUPERACION") ? "UP" : accion); filaEvento.put("DescEvento", evento.toString());
+        }
         // Las fechas de envio se exportaran desde intentos aceptados. Omitirlas aqui
         // evita borrar valores previamente cargados cuando se actualiza el resumen.
         return new Filas(idLocal, eventoLocal, cierre, resumen, detalle, filaEvento, observaciones);
