@@ -1,0 +1,833 @@
+{
+  "base": "UserManagement",
+  "schema": "dbo",
+  "tablas": {
+    "AlarmasActivasASM": {
+      "columnas": [
+        {
+          "columna": "IncidenciaId",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": true
+        },
+        {
+          "columna": "idRobot",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idPaso",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idError",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idCliente",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idGrupTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameTest",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NamePaso",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameRobot",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameIdentificador",
+          "tipo": "nvarchar",
+          "longitud": 512,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "Entorno",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "TipoError",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "ClaseErrorIa",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "DescErrorIa",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaInicioIncidenciaUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaLastUpdateUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaFinIncidenciaUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaDownUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaUpUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaEnvioDownUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaEnvioUpUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "TipoCierre",
+          "tipo": "nvarchar",
+          "longitud": 60,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "MotivoCierre",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "Estado",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "EjecucionesConsecutivas",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "EnRecuperacion",
+          "tipo": "bit",
+          "longitud": 1,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "IncidenciaId"
+      ]
+    },
+    "AlarmasActivasDetalle": {
+      "columnas": [
+        {
+          "columna": "IncidenciaId",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idRobot",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idPaso",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idError",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idCliente",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idGrupTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameTest",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NamePaso",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameRobot",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameIdentificador",
+          "tipo": "nvarchar",
+          "longitud": 512,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "Entorno",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "TipoError",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "ClaseErrorIa",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "DescErrorIa",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaResultadoUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "PathCaptura",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "PathVideo",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "PathReport",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "PathHar",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "PathLog",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "Browser",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "Movil",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "UrlFailed",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "IncidenciaId"
+      ]
+    },
+    "AlarmasActivasEventos": {
+      "columnas": [
+        {
+          "columna": "EventoId",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": true
+        },
+        {
+          "columna": "IncidenciaId",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaEventoUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameEvento",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "DescEvento",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "EventoId"
+      ]
+    },
+    "AlarmasCerradasASM": {
+      "columnas": [
+        {
+          "columna": "IncidenciaId",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idRobot",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idPaso",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idError",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idCliente",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idGrupTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameTest",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NamePaso",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameRobot",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "NameIdentificador",
+          "tipo": "nvarchar",
+          "longitud": 512,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "Entorno",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "TipoError",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "ClaseErrorIa",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "DescErrorIa",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaInicioIncidenciaUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaLastUpdateUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaFinIncidenciaUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaDownUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaUpUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaEnvioDownUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaEnvioUpUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "TipoCierre",
+          "tipo": "nvarchar",
+          "longitud": 60,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "MotivoCierre",
+          "tipo": "nvarchar",
+          "longitud": -1,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "Estado",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "EjecucionesConsecutivas",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "EnRecuperacion",
+          "tipo": "bit",
+          "longitud": 1,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "IncidenciaId"
+      ]
+    },
+    "AlarmasLecturaProgreso": {
+      "columnas": [
+        {
+          "columna": "FuenteClave",
+          "tipo": "nvarchar",
+          "longitud": 256,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "VentanaHastaUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "UltimoResultadoObservadoUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": true,
+          "identidad": false
+        },
+        {
+          "columna": "FechaActualizacionUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "FuenteClave"
+      ]
+    },
+    "AlarmasResultadosProcesados": {
+      "columnas": [
+        {
+          "columna": "DocumentoHash",
+          "tipo": "binary",
+          "longitud": 32,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FuenteClave",
+          "tipo": "nvarchar",
+          "longitud": 256,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "IndiceElastic",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "DocumentoElastic",
+          "tipo": "nvarchar",
+          "longitud": 1024,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idCliente",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "Entorno",
+          "tipo": "nvarchar",
+          "longitud": 100,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idTest",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "idPaso",
+          "tipo": "int",
+          "longitud": 4,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaResultadoUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "FechaProcesoUtc",
+          "tipo": "datetime2",
+          "longitud": 0,
+          "escala": 3,
+          "nulable": false,
+          "identidad": false
+        },
+        {
+          "columna": "EstadoProceso",
+          "tipo": "varchar",
+          "longitud": 20,
+          "escala": 0,
+          "nulable": false,
+          "identidad": false
+        }
+      ],
+      "pk": [
+        "DocumentoHash"
+      ]
+    }
+  },
+  "trigger": "TR_AlarmasActivasASM_ArchivarCierre"
+}

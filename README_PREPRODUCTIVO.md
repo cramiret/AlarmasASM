@@ -1,5 +1,7 @@
 # AlarmasASM v0.1 — despliegue PRE por archivos
 
+Pendientes registrados para una entrega futura: [logs de texto, diagnostico SQL y ZIP con src/bin](docs/09_pendientes_sql_y_logs.md).
+
 Java 8. Lectura HTTPS de Elasticsearch, motor MASM BETA, reporte HTML/JSON, estado local duradero y notificaciones webhook. **Este JAR no usa SQL, correo ni Tivoli.** Exporta scripts SQL para cargarlos manualmente; el exportador ya paso su prueba con ROLLBACK en SQL Server 2008 R2.
 
 ## Ejecutar en Windows

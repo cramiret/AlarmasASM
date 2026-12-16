@@ -13,12 +13,16 @@ final class GuionCargaSql {
     private final Map<Integer, MapeadorIncidenciaSql.Filas> contadoresPendientes = new LinkedHashMap<Integer, MapeadorIncidenciaSql.Filas>();
     private final JsonObject identidad;
     private final String fuente;
-    private final MapeadorIncidenciaSql mapeador = new MapeadorIncidenciaSql();
+    private final MapeadorIncidenciaSql mapeador;
+    private final boolean incremental;
     private final java.util.function.Consumer<String> observacion;
     private static final Pattern FISICO = Pattern.compile("^\\.ds-(.+)-\\d{4}\\.\\d{2}\\.\\d{2}-\\d{6,}$");
 
     GuionCargaSql(EsquemaCargaSql.Salida salida, JsonObject identidad, java.util.function.Consumer<String> observacion) {
-        this.salida = salida; this.identidad = identidad; this.fuente = identidad.get("origen").getAsString(); this.observacion = observacion;
+        this(salida,identidad,observacion,false);
+    }
+    GuionCargaSql(EsquemaCargaSql.Salida salida, JsonObject identidad, java.util.function.Consumer<String> observacion, boolean incremental) {
+        this.salida = salida; this.identidad = identidad; this.fuente = identidad.get("origen").getAsString(); this.observacion = observacion;this.incremental=incremental;this.mapeador=new MapeadorIncidenciaSql(incremental);
     }
     private void l(String sql) throws IOException { salida.linea(sql); }
     private static String v(Object valor) { return LiteralesSql.valor(valor); }
@@ -116,6 +120,7 @@ final class GuionCargaSql {
                 + seguimiento(r, "", true) + " UNION ALL SELECT IncidenciaId FROM dbo.AlarmasCerradasASM WITH (UPDLOCK,HOLDLOCK) WHERE " + seguimiento(r, "", true) + ") coincidencias;");
         l(" IF @Coincidencias>1 RAISERROR(N'Hay varias incidencias para la misma clave y fecha de inicio.',16,1);");
         l(" INSERT INTO @Mapa(IdLocal,IdSql,idCliente,Entorno,idTest,idPaso,Inicio) VALUES(" + local + ",@IdSql," + v(r.get("idCliente")) + "," + v(r.get("Entorno")) + "," + v(r.get("idTest")) + "," + v(r.get("idPaso")) + "," + v(r.get("FechaInicioIncidenciaUtc")) + "); END;");
+        if(incremental) l("UPDATE m SET EstadoAnterior=a.Estado,ContadorAnterior=a.EjecucionesConsecutivas,RecuperandoAnterior=a.EnRecuperacion,IdentificadorAnterior=a.NameIdentificador,DownAnterior=a.FechaDownUtc FROM @Mapa m JOIN dbo.AlarmasActivasASM a ON a.IncidenciaId=m.IdSql WHERE m.IdLocal="+local+" AND m.ContadorAnterior IS NULL;");
         l("SELECT @IdSql=IdSql FROM @Mapa WHERE IdLocal=" + local + ";");
         l("IF @IdSql IS NOT NULL AND ((SELECT COUNT(*) FROM dbo.AlarmasActivasASM WITH (UPDLOCK,HOLDLOCK) WHERE IncidenciaId=@IdSql)+(SELECT COUNT(*) FROM dbo.AlarmasCerradasASM WITH (UPDLOCK,HOLDLOCK) WHERE IncidenciaId=@IdSql))>1 RAISERROR(N'La identidad SQL esta reutilizada entre activas y cerradas; revisar antes de importar.',16,1);");
     }

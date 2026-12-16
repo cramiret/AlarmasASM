@@ -7,6 +7,9 @@ import java.util.regex.*;
 
 /** Campos de una transaccion APLICADO; no abre BDD ni escribe ficheros o identidades SQL. */
 public final class MapeadorIncidenciaSql {
+    private final boolean fechaResultado;
+    public MapeadorIncidenciaSql(){this(false);}
+    public MapeadorIncidenciaSql(boolean fechaResultado){this.fechaResultado=fechaResultado;}
     public static final class Filas {
         private final int incidenciaIdLocal;
         private final long eventoIdLocal;
@@ -65,7 +68,7 @@ public final class MapeadorIncidenciaSql {
             throw new IllegalArgumentException("Fecha de recuperacion/cierre incompatible");
         resumen.put("NameIdentificador", texto(actual, "resultId", true, 256));
         resumen.put("FechaInicioIncidenciaUtc", inicio);
-        resumen.put("FechaLastUpdateUtc", LiteralesSql.Expresion.AHORA_UTC);
+        resumen.put("FechaLastUpdateUtc", fechaResultado ? ultima : LiteralesSql.Expresion.AHORA_UTC);
         resumen.put("FechaFinIncidenciaUtc", fin); resumen.put("FechaDownUtc", down); resumen.put("FechaUpUtc", up);
         resumen.put("Estado", estado); resumen.put("EjecucionesConsecutivas", positivo(alarma, "counter"));
         resumen.put("EnRecuperacion", booleano(alarma, "recovering"));

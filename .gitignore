@@ -38,3 +38,6 @@ diagnosticos/
 
 /reportes-preproductivo/
 /scripts-generados/
+/estado-sql-v02/
+/reportes-sql-v02/
+/logs/

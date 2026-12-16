@@ -5,12 +5,12 @@ import java.time.Instant;
 import net.nextret.alarmas.asm.dominio.Model.*;
 
 /** Serializacion explicita de fechas; no depende de reflexion sobre java.time. */
-final class CodecEstadoLocal {
+public final class CodecEstadoLocal {
     private CodecEstadoLocal() {}
-    static void fecha(JsonObject j, String campo, Instant instante) { j.addProperty(campo, instante == null ? null : instante.toString()); }
-    static String texto(JsonObject j, String campo) { return !j.has(campo) || j.get(campo).isJsonNull() ? null : j.get(campo).getAsString(); }
-    static Instant fecha(JsonObject j, String campo) { String valor = texto(j, campo); return valor == null ? null : Instant.parse(valor); }
-    static JsonObject evento(Event e) {
+    public static void fecha(JsonObject j, String campo, Instant instante) { j.addProperty(campo, instante == null ? null : instante.toString()); }
+    public static String texto(JsonObject j, String campo) { return !j.has(campo) || j.get(campo).isJsonNull() ? null : j.get(campo).getAsString(); }
+    public static Instant fecha(JsonObject j, String campo) { String valor = texto(j, campo); return valor == null ? null : Instant.parse(valor); }
+    public static JsonObject evento(Event e) {
         JsonObject j = new JsonObject();
         j.addProperty("index", e.index); j.addProperty("documentId", e.documentId); j.addProperty("resultId", e.resultId);
         j.addProperty("technology", e.technology); j.addProperty("testName", e.testName); j.addProperty("stepName", e.stepName);
@@ -21,7 +21,7 @@ final class CodecEstadoLocal {
         j.addProperty("ok", e.ok); j.add("source", e.source == null ? JsonNull.INSTANCE : e.source.deepCopy());
         return j;
     }
-    static Event evento(JsonObject j) {
+    public static Event evento(JsonObject j) {
         Event e = new Event(); e.index = texto(j, "index"); e.documentId = texto(j, "documentId"); e.resultId = texto(j, "resultId");
         e.technology = texto(j, "technology"); e.testName = texto(j, "testName"); e.stepName = texto(j, "stepName");
         e.robotName = texto(j, "robotName"); e.errorText = texto(j, "errorText"); e.aiClass = texto(j, "aiClass");
@@ -31,13 +31,13 @@ final class CodecEstadoLocal {
         e.time = fecha(j, "time"); e.ok = j.get("ok").getAsBoolean();
         e.source = j.get("source").isJsonNull() ? null : j.getAsJsonObject("source").deepCopy(); return e;
     }
-    static JsonObject alarma(Alarm a) {
+    public static JsonObject alarma(Alarm a) {
         JsonObject j = new JsonObject(); j.addProperty("id", a.id); j.addProperty("state", a.state);
         j.addProperty("counter", a.counter); j.addProperty("recovering", a.recovering);
         fecha(j, "start", a.start); fecha(j, "last", a.last); fecha(j, "down", a.down); fecha(j, "up", a.up);
         j.add("failure", a.failure == null ? JsonNull.INSTANCE : evento(a.failure)); return j;
     }
-    static Alarm alarma(JsonObject j) {
+    public static Alarm alarma(JsonObject j) {
         Alarm a = new Alarm(); a.id = j.get("id").getAsInt(); a.state = texto(j, "state"); a.counter = j.get("counter").getAsInt();
         a.recovering = j.get("recovering").getAsBoolean(); a.start = fecha(j, "start"); a.last = fecha(j, "last");
         a.down = fecha(j, "down"); a.up = fecha(j, "up");
