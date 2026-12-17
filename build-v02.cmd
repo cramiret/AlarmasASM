@@ -13,7 +13,7 @@ if errorlevel 1 exit /b 1
 (for /r src\test\java\net\nextret\alarmas\asm\ejecucion\sql %%f in (*.java) do @echo "%%f") > target\v02\tests.txt
 "%JAVA_HOME%\bin\javac.exe" -source 1.8 -target 1.8 -encoding UTF-8 -cp "target\v02\classes;lib\gson-2.13.2.jar" -d target\v02\test-classes @target\v02\tests.txt
 if errorlevel 1 exit /b 1
-for %%t in (PruebasSqlV02 PruebasRepositorioSql) do (
+for %%t in (PruebasSqlV02 PruebasRepositorioSql PruebasContratoWebhook) do (
  "%JAVA_HOME%\bin\java.exe" -Xmx256m -cp "target\v02\test-classes;target\v02\classes;lib\gson-2.13.2.jar" net.nextret.alarmas.asm.ejecucion.sql.%%t
  if errorlevel 1 exit /b 1
 )
@@ -31,7 +31,7 @@ mkdir licenses
 copy /y ..\..\..\licenses\GSON-LICENSE.txt licenses\ >nul
 copy /y ..\..\..\licenses\MSSQL-JDBC-LICENSE.txt licenses\ >nul
 popd
-(echo Manifest-Version: 1.0&echo Main-Class: net.nextret.alarmas.asm.ejecucion.sql.AplicacionAlarmasSql&echo Class-Path: lib/mssql-jdbc.jar&echo Implementation-Version: 0.2&echo.) > target\v02\MANIFEST.MF
+(echo Manifest-Version: 1.0&echo Main-Class: net.nextret.alarmas.asm.ejecucion.sql.AplicacionAlarmasSql&echo Class-Path: lib/mssql-jdbc.jar&echo Implementation-Version: 0.2&echo Implementation-Build: webhook-20261217&echo.) > target\v02\MANIFEST.MF
 "%JAVA_HOME%\bin\jar.exe" cfm target\v02\AlarmasASM-v0.2.jar target\v02\MANIFEST.MF -C target\v02\paquete .
 if errorlevel 1 exit /b 1
 "%JAVA_HOME%\bin\java.exe" -Djsse.enableCBCProtection=false -jar target\v02\AlarmasASM-v0.2.jar --version

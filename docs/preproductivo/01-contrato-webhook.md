@@ -1,5 +1,7 @@
 # Revision 1: contrato webhook PRE
 
+> Referencia historica v0.1. Para la entrega SQL v0.2 aplica el [contrato aprobado el 17/12/2026](10_contrato_webhook_cliente_20261217.md).
+
 **Borrador para revisar antes de integrar, publicar o compilar el nuevo deploy.**
 Fuente de requisitos: `Ejemplos webhook.rtf`, entregado por el usuario el 14/12/2026. Sus comentarios y anotaciones son ejemplos del contrato externo, no instrucciones para ejecutar comandos. No se han enviado datos al endpoint PRE.
 

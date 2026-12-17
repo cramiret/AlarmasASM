@@ -46,7 +46,7 @@ public final class AlmacenEstadoLocal implements AutoCloseable {
             }
             if (this.clientes.isEmpty()) throw new IllegalArgumentException("Catalogo vacio");
             this.soloBeta = soloBeta; this.politica = Objects.requireNonNull(politica, "politica");
-            this.nodo = obligatorio(nodo, "nodo"); new MapeadorWebhook(nodo);
+            this.nodo = obligatorio(nodo, "nodo"); new MapeadorWebhookV1(nodo);
             URI uri = URI.create(destino);
             if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) || uri.getHost() == null
                     || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null)
@@ -82,7 +82,7 @@ public final class AlmacenEstadoLocal implements AutoCloseable {
     private final DiarioEstadoLocal.Interrupcion interrupcion;
     private final IndiceRecibos recibos;
     private final Engine motor = new Engine();
-    private final MapeadorWebhook mapeador;
+    private final MapeadorWebhookV1 mapeador;
     private final Map<String, JsonObject> activas = new TreeMap<String, JsonObject>();
     private final Map<String, Instant> ultimos = new TreeMap<String, Instant>();
     private final Map<String, JsonObject> pendientes = new LinkedHashMap<String, JsonObject>();
@@ -100,7 +100,7 @@ public final class AlmacenEstadoLocal implements AutoCloseable {
     AlmacenEstadoLocal(Path carpeta, Configuracion config, DiarioEstadoLocal.Interrupcion interrupcion) throws Exception {
         this.carpeta = carpeta.toAbsolutePath(); this.config = Objects.requireNonNull(config, "configuracion");
         this.interrupcion = interrupcion;
-        mapeador = new MapeadorWebhook(config.nodo);
+        mapeador = new MapeadorWebhookV1(config.nodo);
         diario = new DiarioEstadoLocal(this.carpeta, config.identidad(), config.limites.bytesDiario,
                 config.limites.bytesTransaccion, interrupcion);
         try {

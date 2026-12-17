@@ -16,6 +16,7 @@ public final class DatosEventoWebhook {
     private final String nombreRobot;
     private final String nombrePaso;
     private final String descripcionError;
+    private final String claseErrorIa;
     private final int idErrorResultado;
     private final int ejecucionesConsecutivas;
     private final Instant fechaEventoUtc;
@@ -24,12 +25,21 @@ public final class DatosEventoWebhook {
             String nombreTour, String nombreRobot, String nombrePaso,
             String descripcionError, int idErrorResultado,
             int ejecucionesConsecutivas, Instant fechaEventoUtc) {
+        this(tipo, seguimiento, nombreTour, nombreRobot, nombrePaso, descripcionError, null,
+                idErrorResultado, ejecucionesConsecutivas, fechaEventoUtc);
+    }
+
+    public DatosEventoWebhook(TipoEventoWebhook tipo, ClaveSeguimiento seguimiento,
+            String nombreTour, String nombreRobot, String nombrePaso,
+            String descripcionError, String claseErrorIa, int idErrorResultado,
+            int ejecucionesConsecutivas, Instant fechaEventoUtc) {
         this.tipo = Objects.requireNonNull(tipo, "tipo");
         this.seguimiento = Objects.requireNonNull(seguimiento, "seguimiento");
         this.nombreTour = obligatorio(nombreTour, "nombreTour");
         this.nombreRobot = obligatorio(nombreRobot, "nombreRobot");
         this.nombrePaso = nombrePaso;
         this.descripcionError = descripcionError;
+        this.claseErrorIa = claseErrorIa;
         this.fechaEventoUtc = Objects.requireNonNull(fechaEventoUtc, "fechaEventoUtc");
         if (ejecucionesConsecutivas < 1) {
             throw new IllegalArgumentException("El contador del evento debe ser positivo");
@@ -55,6 +65,7 @@ public final class DatosEventoWebhook {
     public String getNombreRobot() { return nombreRobot; }
     public String getNombrePaso() { return nombrePaso; }
     public String getDescripcionError() { return descripcionError; }
+    public String getClaseErrorIa() { return claseErrorIa; }
     public int getIdErrorResultado() { return idErrorResultado; }
     public int getEjecucionesConsecutivas() { return ejecucionesConsecutivas; }
     public Instant getFechaEventoUtc() { return fechaEventoUtc; }

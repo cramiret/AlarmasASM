@@ -8,7 +8,7 @@ find src/main/java/net -name '*.java' > target/v02/sources.txt
 "$JAVA_HOME/bin/javac" --release 8 -encoding UTF-8 -cp lib/gson-2.13.2.jar -d target/v02/classes @target/v02/sources.txt
 find src/test/java/net/nextret/alarmas/asm/ejecucion/sql -name '*.java' > target/v02/tests.txt
 "$JAVA_HOME/bin/javac" --release 8 -encoding UTF-8 -cp 'target/v02/classes:lib/gson-2.13.2.jar' -d target/v02/test-classes @target/v02/tests.txt
-for prueba in PruebasSqlV02 PruebasRepositorioSql; do
+for prueba in PruebasSqlV02 PruebasRepositorioSql PruebasContratoWebhook; do
   "$JAVA_HOME/bin/java" -Xmx256m -cp 'target/v02/test-classes:target/v02/classes:lib/gson-2.13.2.jar' net.nextret.alarmas.asm.ejecucion.sql.$prueba
 done
 cp -R target/v02/classes/net target/v02/paquete/
@@ -21,6 +21,6 @@ rm -rf target/v02/paquete/META-INF/versions
 rm -f target/v02/paquete/META-INF/*.SF target/v02/paquete/META-INF/*.RSA target/v02/paquete/META-INF/*.DSA
 mkdir -p target/v02/paquete/licenses
 cp licenses/GSON-LICENSE.txt licenses/MSSQL-JDBC-LICENSE.txt target/v02/paquete/licenses/
-printf 'Manifest-Version: 1.0\nMain-Class: net.nextret.alarmas.asm.ejecucion.sql.AplicacionAlarmasSql\nClass-Path: lib/mssql-jdbc.jar\nImplementation-Version: 0.2\n\n' > target/v02/MANIFEST.MF
+printf 'Manifest-Version: 1.0\nMain-Class: net.nextret.alarmas.asm.ejecucion.sql.AplicacionAlarmasSql\nClass-Path: lib/mssql-jdbc.jar\nImplementation-Version: 0.2\nImplementation-Build: webhook-20261217\n\n' > target/v02/MANIFEST.MF
 "$JAVA_HOME/bin/jar" cfm target/v02/AlarmasASM-v0.2.jar target/v02/MANIFEST.MF -C target/v02/paquete .
 "$JAVA_HOME/bin/java" -Djsse.enableCBCProtection=false -jar target/v02/AlarmasASM-v0.2.jar --version

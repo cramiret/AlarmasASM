@@ -48,7 +48,15 @@ SQL es el estado del motor. La carpeta **`estado-sql-v02/`** guarda solo la cola
 
 Webhook N **no hace peticiones HTTP**, incluidos reintentos pendientes. Puede conservar una recuperación pendiente para una incidencia previamente anunciada, de forma que al volver a S se mantenga el orden. Webhook S procesa WARNING, DOWN y recuperación por orden de cada seguimiento; un fallo bloquea los siguientes avisos del mismo seguimiento, no otros tours. HTTP 2xx significa aceptación técnica, no confirmación de tratamiento del cliente. Un corte entre aceptación remota y guardado local aún puede producir reenvío; el receptor debe deduplicar por la clave estable enviada.
 
-Se mantienen `Identifier` estable cliente/tecnología/tour/paso, `Node=ISMSQLSRV1`, `Componente=robot_tour`, Source/Application vacíos. El destino PRE solo aparece en la configuración privada. La resolución DNS y el acceso real a PRE siguen dependiendo de la red del equipo que ejecute el JAR.
+Contrato revisado el **17/12/2026** (`cliente-20261217`): `EventType=ROBOTS`, `Node` y `Componente` llevan el tour, `InstanceId=Paso <idPaso>`, `Component` e `Instancia` llevan el robot. Se conserva `Identifier=ASM_<cliente>_<tecnologia>_<tourId>_<pasoId>` entre WARNING/DOWN/UP y aunque cambie el robot. El cuerpo tiene 18 campos: se omiten `Sistema`, `Owner` y `URL`.
+
+`AlertDescription` utiliza `aiErrorClass` de Elastic (`ClaseErrorIa` en SQL), con el texto «El tour ... ha generado un error clasificado por la IA como: ...». Si falta esa clasificación, indica «Sin clasificación IA disponible». No usa el razonamiento IA ni deduce la clase a partir de `errorMsg`. `Summary` conserva el error original, paso, estado, robot, contador y fecha UTC. En UP ambos textos describen recuperación, sin presentar el error anterior como actual.
+
+Los valores confirmados se configuran mediante `webhook.source=kapacitor`, `webhook.application=RBISM`, `webhook.applicationType=PCLD` y `webhook.escenario=PRE`. Se admite `PRE` o `PREPRODUCCION` para el endpoint PRE; `PRODUCCION` para el endpoint PRO. En esta entrega el destino sigue siendo **PRE**. El JAR rechaza las combinaciones cruzadas de los dos hosts conocidos. `webhook.node` ya no define Node en v0.2; el host ejecutor se conserva únicamente como contexto operativo cuando corresponde.
+
+El endpoint sigue en la configuración privada. La resolución DNS y el acceso real a PRE dependen de la red del equipo; modificar el cuerpo JSON no resuelve `DNS_NO_RESUELTO`.
+
+La identidad de la cola incluye el contrato y los valores configurados. Una cola creada por la compilación previa provoca una parada visible en lugar de enviar cuerpos mezclados. Conservar esos archivos para revisar su migración; no borrarlos ni cambiar `state.source` para evitar el aviso. Como todavía no se ha iniciado el servicio SQL, usar esta nueva entrega en una carpeta independiente permite comenzar con la cola vacía y las activas hidratadas desde SQL. Los diarios v0.1 conservan su mapeador histórico y no se reescriben con el contrato nuevo.
 
 Solo un escritor v0.2 puede operar sobre UserManagement a la vez (bloqueo de sesión SQL), y una carpeta de cola tiene un único proceso. No protege frente a aplicaciones antiguas o modificaciones manuales que no respeten el bloqueo; detener el escritor anterior.
 
