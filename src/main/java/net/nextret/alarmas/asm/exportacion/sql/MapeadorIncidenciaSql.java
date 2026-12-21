@@ -81,10 +81,10 @@ public final class MapeadorIncidenciaSql {
             detalle.put("FechaResultadoUtc", fecha(fallo, "time", true));
             JsonObject origen = !fallo.has("source") || fallo.get("source").isJsonNull() ? new JsonObject() : objeto(fallo, "source");
             detalle.put("PathCaptura", texto(origen, "pathError", false, -1)); detalle.put("PathVideo", texto(origen, "pathVideo", false, -1));
-            detalle.put("PathHar", texto(origen, "harFile", false, -1));
             boolean masm = "MASM".equals(resumen.get("Entorno")), selenium = "SELENIUM".equals(resumen.get("Entorno"));
-            detalle.put("PathReport", masm ? texto(origen, "pathReport", false, -1) : null);
-            detalle.put("PathLog", masm ? texto(origen, "pathLog", false, -1) : null);
+            detalle.put("PathHar", masm ? null : texto(origen, "harFile", false, -1));
+            detalle.put("PathReport", masm ? texto(origen, "urlFailed", false, -1) : null);
+            detalle.put("PathLog", masm ? texto(origen, "harFile", false, -1) : null);
             detalle.put("Movil", masm ? movil((String) resumen.get("NameTest")) : null);
             detalle.put("Browser", selenium ? texto(origen, "browser", false, 50) : null);
             detalle.put("UrlFailed", selenium ? texto(origen, "urlFailed", false, -1) : null);

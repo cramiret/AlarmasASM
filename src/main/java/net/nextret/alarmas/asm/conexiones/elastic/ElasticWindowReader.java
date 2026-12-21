@@ -1,6 +1,7 @@
 package net.nextret.alarmas.asm.conexiones.elastic;
 
 import com.google.gson.*;
+import net.nextret.alarmas.asm.configuracion.FiltroResultados;
 import java.net.URL;
 import java.time.*;
 import java.util.*;
@@ -15,11 +16,13 @@ public final class ElasticWindowReader {
     }
 
     private final Properties p;
+    private final FiltroResultados filtro;
     private final Transport transport;
     private final JsonObject stats = new JsonObject();
 
     public ElasticWindowReader(Properties p, Transport transport) {
         this.p = Objects.requireNonNull(p, "configuracion");
+        this.filtro = FiltroResultados.configurado(p) ? new FiltroResultados(p) : null;
         this.transport = Objects.requireNonNull(transport, "transporte");
     }
 
@@ -70,9 +73,12 @@ public final class ElasticWindowReader {
                 JsonObject query=ConsultaLectorElastic.query(from,until);query.addProperty("size",pageSize);
                 JsonObject bool=query.getAsJsonObject("query").getAsJsonObject("bool");
                 if(Boolean.parseBoolean(p.getProperty("query.includeExcluded","false")))bool.remove("must_not");
+                if(filtro!=null)filtro.aplicarElastic(bool.getAsJsonArray("filter"));
+                else {
                 String technology=p.getProperty("query.technology","").trim();
                 if(!technology.isEmpty()) {JsonObject term=new JsonObject(),value=new JsonObject();value.addProperty("technology",technology);term.add("term",value);bool.getAsJsonArray("filter").add(term);}
                 if(Boolean.parseBoolean(p.getProperty("query.betaOnly","false")))bool.getAsJsonArray("filter").add(ConsultaLectorElastic.beta());
+                }
                 if(Boolean.parseBoolean(p.getProperty("query.resultOnly","false"))) {
                     JsonObject term=new JsonObject(),value=new JsonObject();value.addProperty("type","Result");term.add("term",value);bool.getAsJsonArray("filter").add(term);
                 }

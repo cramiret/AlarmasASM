@@ -59,7 +59,8 @@ final class GuionCargaSql {
         String indice = texto(tx, "indice", 512), documento = texto(tx, "documentoId", 512), clave = texto(tx, "clave", 512);
         String[] partes = clave.split(":", -1); exigir(partes.length == 4, "Clave de seguimiento invalida");
         int cliente = entero(partes[0]), test = entero(partes[2]), paso = entero(partes[3]); String entorno = partes[1];
-        exigir(entorno.equals(identidad.get("tecnologia").getAsString()) && entorno.length() <= 50, "Tecnologia de recibo incompatible");
+        boolean admitido=false;if(identidad.has("tecnologias")){for(JsonElement t:identidad.getAsJsonArray("tecnologias"))if(entorno.equals(t.getAsString()))admitido=true;}else admitido=entorno.equals(identidad.get("tecnologia").getAsString());
+        exigir(admitido && entorno.length() <= 50, "Tecnologia de recibo incompatible");
         Matcher fisico = FISICO.matcher(indice); String logico = fisico.matches() ? fisico.group(1) : indice;
         JsonElement idCliente = identidad.getAsJsonObject("clientes").get(logico);
         exigir(idCliente != null && idCliente.getAsInt() == cliente, "Indice sin el cliente configurado");

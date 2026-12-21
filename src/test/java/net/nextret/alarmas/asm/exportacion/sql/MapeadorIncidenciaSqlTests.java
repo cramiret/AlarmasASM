@@ -28,8 +28,8 @@ public final class MapeadorIncidenciaSqlTests {
         e.errorText = error == 0 ? null : "O'Hara: error " + error + "\r\nGO\nTexto completo 漢字";
         e.aiClass = "Timeout"; e.aiReason = "Razon completa " + String.join("", Collections.nCopies(5000, "á"));
         e.source = new JsonObject(); e.source.addProperty("pathReport", "informe.html"); e.source.addProperty("pathLog", "registro.log");
-        e.source.addProperty("pathError", "captura.png"); e.source.addProperty("pathVideo", "video.mp4"); e.source.addProperty("harFile", "traza.har");
-        e.source.addProperty("urlFailed", "resultado.zip"); e.source.addProperty("browser", "NO_USAR_EN_MASM"); return e;
+        e.source.addProperty("pathError", "captura.png"); e.source.addProperty("pathVideo", "video.mp4"); e.source.addProperty("harFile", "registro.txt");
+        e.source.addProperty("urlFailed", "informe.html"); e.source.addProperty("browser", "NO_USAR_EN_MASM"); return e;
     }
     private static Configuracion config(int up) {
         return new Configuracion("origen-prueba-sql", Collections.singletonMap("itnow-asm", 1), "MASM", true,
@@ -54,8 +54,8 @@ public final class MapeadorIncidenciaSqlTests {
         comprobar(resumen.get("FechaLastUpdateUtc") == LiteralesSql.Expresion.AHORA_UTC, "Ultima modificacion SQL corresponde a la escritura");
         comprobar(!resumen.containsKey("FechaEnvioDownUtc") && !resumen.containsKey("FechaEnvioUpUtc"), "El mapeo de resultado no borra fechas de envio");
         comprobar(resumen.get("idGrupTest").equals(575), "Grupo real conservado");
-        comprobar(detalle.get("PathReport").equals("informe.html") && detalle.get("PathLog").equals("registro.log"), "Rutas MASM literales");
-        comprobar(detalle.get("PathCaptura").equals("captura.png") && detalle.get("PathVideo").equals("video.mp4") && detalle.get("PathHar").equals("traza.har"), "Rutas de evidencia comunes");
+        comprobar(detalle.get("PathReport").equals("informe.html") && detalle.get("PathLog").equals("registro.txt"), "Rutas MASM literales");
+        comprobar(detalle.get("PathCaptura").equals("captura.png") && detalle.get("PathVideo").equals("video.mp4") && detalle.get("PathHar") == null, "Rutas de evidencia comunes");
         comprobar(detalle.get("Movil").equals("Pixel9 Pro XL") && detalle.get("Browser") == null && detalle.get("UrlFailed") == null, "Campos especificos MASM separados de Selenium");
         comprobar(!resumen.containsKey("IncidenciaId") && !detalle.containsKey("IncidenciaId") && !w.getEvento().containsKey("EventoId"), "IDs locales no se insertan en IDENTITY SQL");
         comprobar(w.getIncidenciaIdLocal() == 1 && w.getEventoIdLocal() == 1 && !w.esCierre(), "Identidades locales quedan como metadatos");
@@ -80,8 +80,8 @@ public final class MapeadorIncidenciaSqlTests {
         falla(() -> m.mapear(grupoDecimal), "No trunca IDs decimales");
         JsonObject nanosegundos = warning.deepCopy(); nanosegundos.getAsJsonObject("registro").getAsJsonObject("alarma").addProperty("start", "2026-12-14T00:00:01.000001Z");
         falla(() -> m.mapear(nanosegundos), "Fechas submilisegundo no pierden precision silenciosamente");
-        JsonObject sinRuta = warning.deepCopy(); fallo(sinRuta).getAsJsonObject("source").remove("pathReport");
-        comprobar(m.mapear(sinRuta).getDetalle().get("PathReport") == null, "No deduce pathReport desde urlFailed ZIP");
+        JsonObject sinRuta = warning.deepCopy(); fallo(sinRuta).getAsJsonObject("source").remove("urlFailed");
+        comprobar(m.mapear(sinRuta).getDetalle().get("PathReport") == null, "Sin urlFailed no inventa PathReport");
         JsonObject iphone = warning.deepCopy(); fallo(iphone).addProperty("testName", "BETA_Prueba_Iphone_14_Pro_Max");
         comprobar(m.mapear(iphone).getDetalle().get("Movil").equals("iPhone14 Pro Max"), "Modelo iPhone reconocible");
         fallo(iphone).addProperty("testName", "BETA_iPhone17_Pixel9");

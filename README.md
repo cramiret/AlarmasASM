@@ -1,10 +1,12 @@
-# AlarmasASM v0.2
+# AlarmasASM v0.3
 
-**Entrega vigente:** [Java 8 con persistencia SQL directa y webhook](README_V02.md). Compilar con `build-v02.sh` o `build-v02.cmd`. El ZIP privado se organiza en `src/` y `bin/`; las credenciales permanecen en la configuración local y no se publican.
+**Entrega vigente:** [filtros configurables, evidencias MASM y persistencia SQL](README_V03.md). Compilar con `build-v03.sh` o `build-v03.cmd`. El ZIP privado incluye `src/` y `bin/`; GitHub conserva solo la plantilla sin credenciales.
+
+Entrega SQL anterior: [v0.2](README_V02.md).
 
 **Entrega anterior v0.1:** [despliegue PRE por archivos](README_PREPRODUCTIVO.md): Elastic HTTPS, MASM BETA, reportes, webhook y recuperacion local. Iniciar con `00_carga-inicial.cmd` y continuar con `01_servicio-continuo.cmd`. Compilar con `build-preproductivo.sh` o `.cmd`.
 
-Lo que sigue documenta los prototipos anteriores con SQL/correo; no describe el JAR v0.2.
+Lo que sigue documenta los prototipos anteriores con SQL/correo; no describe el JAR v0.3.
 
 # Alarmas ASM v0.1 con webhook y correo
 
