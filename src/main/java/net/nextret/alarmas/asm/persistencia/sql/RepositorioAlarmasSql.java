@@ -35,7 +35,7 @@ public final class RepositorioAlarmasSql implements AlmacenAlarmasSql {
    if(aplicarNombres&&!filtro.acepta(r.getString("Entorno"),r.getString("NameTest"),r.getString("NameRobot")))continue;
    if(out.size()>=10000)throw new SQLException("Demasiadas incidencias activas");Alarm a=new Alarm();Event e=new Event();e.client=r.getInt("idCliente");e.test=r.getInt("idTest");e.step=r.getInt("idPaso");e.robot=r.getInt("idRobot");e.error=r.getInt("idError");e.group=r.getInt("idGrupTest");e.technology=r.getString("Entorno");e.testName=r.getString("NameTest");e.robotName=r.getString("NameRobot");e.stepName=r.getString("NamePaso");e.errorText=r.getString("TipoError");e.aiClass=r.getString("ClaseErrorIa");e.aiReason=r.getString("DescErrorIa");e.resultId=r.getString("D_Identificador");if(e.resultId==null)e.resultId=r.getString("NameIdentificador");e.time=fecha(r,"D_Fecha");if(e.time==null)e.time=fecha(r,"FechaLastUpdateUtc");e.index=p.getProperty("elastic.dataStream","itnow-asm");e.documentId="sql-hidratacion-"+r.getInt("IncidenciaId");e.ok=false;e.source=new JsonObject();
    e.source=RestauradorEvidenciasSql.restaurar(e.technology,r::getString);
-   a.id=r.getInt("IncidenciaId");a.state=r.getString("Estado");a.counter=r.getInt("EjecucionesConsecutivas");a.recovering=r.getBoolean("EnRecuperacion");a.start=fecha(r,"FechaInicioIncidenciaUtc");a.last=fecha(r,"FechaLastUpdateUtc");a.down=fecha(r,"FechaDownUtc");a.up=null;a.failure=e;
+   a.id=r.getInt("IncidenciaId");a.state=r.getString("Estado");a.counter=r.getInt("EjecucionesConsecutivas");a.recovering=r.getBoolean("EnRecuperacion");a.recoveryCounter=a.recovering?1:0;a.start=fecha(r,"FechaInicioIncidenciaUtc");a.last=fecha(r,"FechaLastUpdateUtc");a.down=fecha(r,"FechaDownUtc");a.up=null;a.failure=e;
    if(!Arrays.asList("WARNING","DOWN").contains(a.state)||a.counter<1||e.error==0||a.start==null||a.last==null)throw new SQLException("Activa SQL incompleta/incompatible: "+a.id);
    if(out.put(e.alarmKey(),a)!=null)throw new SQLException("Dos activas para el mismo cliente/tecnologia/tour/paso; revisar datos");
   }}}
@@ -68,10 +68,10 @@ public final class RepositorioAlarmasSql implements AlmacenAlarmasSql {
  }
  /** Comprobaciones dentro de la transaccion sintetica, antes de revertirla. */
  private void validarRollback(Connection c,List<JsonObject> txs)throws SQLException {
-  if(txs.size()!=4||!identidad.get("origen").getAsString().startsWith("ASM_TEST_V02_"))throw new SQLException("Lote reservado de validacion invalido");
+  if(txs.size()!=41||!identidad.get("origen").getAsString().startsWith("ASM_TEST_V02_"))throw new SQLException("Lote reservado de validacion invalido");
   String fuente=identidad.get("origen").getAsString();
-  try(PreparedStatement s=c.prepareStatement("SELECT COUNT(*) FROM dbo.AlarmasResultadosProcesados WHERE FuenteClave=?")){s.setString(1,fuente);s.setQueryTimeout(timeout());try(ResultSet r=s.executeQuery()){r.next();if(r.getInt(1)!=4)throw new SQLException("Validacion: faltan recibos sinteticos");}}
-  String q="SELECT COUNT(*) FROM dbo.AlarmasCerradasASM WHERE idCliente=1 AND idTest=2147000001 AND idPaso=1 AND TipoCierre=N'RECUPERACION' AND EjecucionesConsecutivas=1 AND FechaFinIncidenciaUtc=CONVERT(datetime2(3),'2001-01-01T00:00:04.000',126)";
+  try(PreparedStatement s=c.prepareStatement("SELECT COUNT(*) FROM dbo.AlarmasResultadosProcesados WHERE FuenteClave=?")){s.setString(1,fuente);s.setQueryTimeout(timeout());try(ResultSet r=s.executeQuery()){r.next();if(r.getInt(1)!=41)throw new SQLException("Validacion: faltan recibos sinteticos");}}
+  String q="SELECT COUNT(*) FROM dbo.AlarmasCerradasASM WHERE idCliente=1 AND idTest=2147000001 AND idPaso=1 AND TipoCierre=N'RECUPERACION' AND EjecucionesConsecutivas=40 AND FechaFinIncidenciaUtc=CONVERT(datetime2(3),'2001-01-01T00:00:41.000',126)";
   try(Statement s=c.createStatement()){s.setQueryTimeout(timeout());try(ResultSet r=s.executeQuery(q)){r.next();if(r.getInt(1)!=1)throw new SQLException("Validacion: trigger, cierre o contador final incorrectos");}}
  }
  public Map<Integer,Integer> resolverIds(List<JsonObject> transiciones)throws Exception {

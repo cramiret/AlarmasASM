@@ -50,6 +50,12 @@ public final class ServicioAlarmasSql {
   try{reporte.ciclo(ciclo);actualizarReporte();}catch(Exception e){log.error("REPORTE_O_CONSULTA_SQL",e);if(fallo==null)fallo=e;}
   if(fallo!=null)throw fallo;
  }
- private void actualizarReporte()throws Exception{reporte.estado(db.cargarActivas(),db.conteos(),cola.resumen());}
+ private void actualizarReporte()throws Exception{
+  Map<String,Alarm> confirmadas=db.cargarActivas();
+  for(Map.Entry<String,Alarm> e:confirmadas.entrySet()){Alarm local=memoria.get(e.getKey()),sql=e.getValue();
+   if(local!=null&&Objects.equals(local.start,sql.start)&&Objects.equals(local.last,sql.last)&&local.counter==sql.counter&&local.recovering==sql.recovering)sql.recoveryCounter=local.recoveryCounter;
+  }
+  reporte.estado(confirmadas,db.conteos(),cola.resumen());
+ }
  public static Map<String,Integer> catalogo(Properties p){Map<String,Integer> m=new TreeMap<String,Integer>();for(String par:p.getProperty("client.indices","itnow-asm:1").split(",")){String[] a=par.split(":");if(a.length!=2||m.put(a[0],Integer.valueOf(a[1]))!=null)throw new IllegalArgumentException("Catalogo de clientes invalido");}new CatalogoIndices(m);return m;}
 }

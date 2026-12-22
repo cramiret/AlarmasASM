@@ -14,7 +14,7 @@ import net.nextret.alarmas.asm.dominio.ClaveSeguimiento;
 import net.nextret.alarmas.asm.dominio.Model;
 import net.nextret.alarmas.asm.dominio.Model.*;
 import net.nextret.alarmas.asm.notificaciones.webhook.*;
-import net.nextret.alarmas.asm.procesamiento.Engine;
+import net.nextret.alarmas.asm.procesamiento.EngineV1;
 
 /**
  * Estado local confirmado antes de devolver exito. No consulta Elastic, no abre SQL
@@ -81,7 +81,7 @@ public final class AlmacenEstadoLocal implements AutoCloseable {
     private final DiarioEstadoLocal diario;
     private final DiarioEstadoLocal.Interrupcion interrupcion;
     private final IndiceRecibos recibos;
-    private final Engine motor = new Engine();
+    private final EngineV1 motor = new EngineV1();
     private final MapeadorWebhookV1 mapeador;
     private final Map<String, JsonObject> activas = new TreeMap<String, JsonObject>();
     private final Map<String, Instant> ultimos = new TreeMap<String, Instant>();

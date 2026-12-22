@@ -32,12 +32,14 @@ public final class Model {
     /** Estado de incidencia que el motor copia antes de actualizar sus contadores. */
     public static final class Alarm {
         public int id, counter;
+        /** UP consecutivos solo en memoria; no corresponde a ninguna columna SQL. */
+        public transient int recoveryCounter;
         public boolean recovering;
         public String state;
         public Instant start, last, down, up;
         public Event failure;
         public Alarm copy() {
-            Alarm a=new Alarm(); a.id=id; a.counter=counter; a.recovering=recovering;
+            Alarm a=new Alarm(); a.id=id; a.counter=counter; a.recovering=recovering; a.recoveryCounter=recoveryCounter;
             a.state=state; a.start=start; a.last=last; a.down=down; a.up=up; a.failure=failure; return a;
         }
     }

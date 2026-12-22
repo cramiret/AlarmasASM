@@ -23,7 +23,7 @@ public final class LoteResultadosSql {
   else {
    Alarm antes=activas.get(e.alarmKey());Decision d=motor.evaluate(e,antes,politica);t.addProperty("clasificacion",d.alarm==null?"SIN_INCIDENCIA":"APLICADO");t.addProperty("accion",d.event);ultimas.put(e.alarmKey(),e.time);
    if(d.alarm!=null){if(antes==null){d.alarm.id=siguiente;siguiente=Math.addExact(siguiente,1);}JsonObject reg=new JsonObject();reg.add("alarma",CodecEstadoLocal.alarma(d.alarm));t.add("registro",reg);t.addProperty("cerrar",d.close);
-    JsonObject ev=new JsonObject();ev.addProperty("eventoId",evento++);ev.addProperty("incidenciaId",d.alarm.id);ev.addProperty("accion",d.event);ev.addProperty("contadorAntes",antes==null?0:antes.counter);ev.addProperty("contadorDespues",d.alarm.counter);ev.addProperty("fechaUtc",e.time.toString());ev.add("resultado",CodecEstadoLocal.evento(e));t.add("evento",ev);
+    JsonObject ev=new JsonObject();ev.addProperty("eventoId",evento++);ev.addProperty("incidenciaId",d.alarm.id);ev.addProperty("accion",d.event);ev.addProperty("contadorAntes",antes==null?0:antes.counter);ev.addProperty("contadorDespues",d.alarm.counter);ev.addProperty("recuperacionesAntes",antes==null?0:antes.recoveryCounter);ev.addProperty("recuperacionesDespues",d.alarm.recoveryCounter);ev.addProperty("fechaUtc",e.time.toString());ev.add("resultado",CodecEstadoLocal.evento(e));t.add("evento",ev);
     if(d.close){t.addProperty("TipoCierre","RECUPERACION");t.addProperty("MotivoCierre","Recuperacion confirmada por toleranciaUp");t.addProperty("FechaCierraIncidenciaUtc",e.time.toString());activas.remove(e.alarmKey());}else activas.put(e.alarmKey(),d.alarm);
     if(Arrays.asList("WARNING","DOWN","RECUPERACION").contains(d.event))transiciones.add(t.deepCopy());
    }

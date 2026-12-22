@@ -34,12 +34,13 @@ public final class CodecEstadoLocal {
     public static JsonObject alarma(Alarm a) {
         JsonObject j = new JsonObject(); j.addProperty("id", a.id); j.addProperty("state", a.state);
         j.addProperty("counter", a.counter); j.addProperty("recovering", a.recovering);
+        if(a.recoveryCounter>0)j.addProperty("recoveryCounter",a.recoveryCounter);
         fecha(j, "start", a.start); fecha(j, "last", a.last); fecha(j, "down", a.down); fecha(j, "up", a.up);
         j.add("failure", a.failure == null ? JsonNull.INSTANCE : evento(a.failure)); return j;
     }
     public static Alarm alarma(JsonObject j) {
         Alarm a = new Alarm(); a.id = j.get("id").getAsInt(); a.state = texto(j, "state"); a.counter = j.get("counter").getAsInt();
-        a.recovering = j.get("recovering").getAsBoolean(); a.start = fecha(j, "start"); a.last = fecha(j, "last");
+        a.recovering = j.get("recovering").getAsBoolean(); a.recoveryCounter=j.has("recoveryCounter")?j.get("recoveryCounter").getAsInt():0; a.start = fecha(j, "start"); a.last = fecha(j, "last");
         a.down = fecha(j, "down"); a.up = fecha(j, "up");
         if (!j.get("failure").isJsonNull()) a.failure = evento(j.getAsJsonObject("failure")); return a;
     }

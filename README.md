@@ -1,12 +1,12 @@
-# AlarmasASM v0.3
+# AlarmasASM v0.3.1
 
-**Entrega vigente:** [filtros configurables, evidencias MASM y persistencia SQL](README_V03.md). Compilar con `build-v03.sh` o `build-v03.cmd`. El ZIP privado incluye `src/` y `bin/`; GitHub conserva solo la plantilla sin credenciales.
+**Entrega vigente:** [contador SQL exclusivo de fallos y recuperaciones en memoria](README_V031.md). Compilar con `build-v031.sh` o `build-v031.cmd`. El ZIP privado incluye `src/` y `bin/`; GitHub conserva solo la plantilla sin credenciales.
 
 Entrega SQL anterior: [v0.2](README_V02.md).
 
 **Entrega anterior v0.1:** [despliegue PRE por archivos](README_PREPRODUCTIVO.md): Elastic HTTPS, MASM BETA, reportes, webhook y recuperacion local. Iniciar con `00_carga-inicial.cmd` y continuar con `01_servicio-continuo.cmd`. Compilar con `build-preproductivo.sh` o `.cmd`.
 
-Lo que sigue documenta los prototipos anteriores con SQL/correo; no describe el JAR v0.3.
+Lo que sigue documenta los prototipos anteriores con SQL/correo; no describe el JAR v0.3.1.
 
 # Alarmas ASM v0.1 con webhook y correo
 

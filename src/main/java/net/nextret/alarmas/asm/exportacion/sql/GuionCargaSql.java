@@ -140,7 +140,10 @@ final class GuionCargaSql {
                     + " AND " + seguimiento(r, "a", true) + " AND m.ContadorAnterior=" + contadorAntes
                     + " AND a.EjecucionesConsecutivas=m.ContadorAnterior AND a.EnRecuperacion=m.RecuperandoAnterior AND a.Estado COLLATE Latin1_General_BIN2=m.EstadoAnterior COLLATE Latin1_General_BIN2"
                     + " AND " + igualdadTexto("a.NameIdentificador", "m.IdentificadorAnterior") + " AND ((a.FechaDownUtc IS NULL AND m.DownAnterior IS NULL) OR a.FechaDownUtc=m.DownAnterior) AND a.TipoCierre IS NULL) RAISERROR(N'La activa SQL no coincide con el estado previo esperado; no se sobrescribira.',16,1);");
-            l(actualizar("AlarmasActivasASM", r, "IncidenciaId=@IdSql"));
+            Map<String,Object> cambiosResumen=new LinkedHashMap<String,Object>(r);
+            // Un OK conserva el contador SQL de fallos. El conteo UP vive solo en el motor.
+            if(incremental&&Boolean.TRUE.equals(r.get("EnRecuperacion")))cambiosResumen.remove("EjecucionesConsecutivas");
+            l(actualizar("AlarmasActivasASM", cambiosResumen, "IncidenciaId=@IdSql"));
             l(" IF @@ROWCOUNT<>1 RAISERROR(N'Actualizacion de incidencia no univoca.',16,1);");
         }
         if (!f.getDetalle().isEmpty()) {
@@ -155,7 +158,7 @@ final class GuionCargaSql {
             l(" DELETE FROM dbo.AlarmasActivasASM WHERE IncidenciaId=@IdSql;");
             l(" IF EXISTS (SELECT 1 FROM dbo.AlarmasActivasASM WHERE IncidenciaId=@IdSql) RAISERROR(N'La incidencia sigue activa despues del cierre.',16,1);");
             l(" IF NOT EXISTS (SELECT 1 FROM dbo.AlarmasCerradasASM WHERE IncidenciaId=@IdSql AND " + seguimiento(r, "", true)
-                    + " AND TipoCierre=N'RECUPERACION' AND FechaFinIncidenciaUtc=" + v(r.get("FechaFinIncidenciaUtc")) + ") RAISERROR(N'El trigger no archivo correctamente la incidencia.',16,1);");
+                    + " AND TipoCierre=N'RECUPERACION' AND FechaFinIncidenciaUtc=" + v(r.get("FechaFinIncidenciaUtc")) + (incremental?" AND EjecucionesConsecutivas="+v(r.get("EjecucionesConsecutivas")):"") + ") RAISERROR(N'El trigger no archivo correctamente la incidencia.',16,1);");
             l(" SET @Cierres=@Cierres+1;");
         }
     }
