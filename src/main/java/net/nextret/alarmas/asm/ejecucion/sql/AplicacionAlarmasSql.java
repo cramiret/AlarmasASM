@@ -19,10 +19,10 @@ import net.nextret.alarmas.asm.logs.LogErroresAcotado;
 
 /** Java 8: 00 historico; 01 continuo; validar-sql escribe SOLO datos sinteticos y revierte. */
 public final class AplicacionAlarmasSql {
- public static void main(String[] args){if(args.length==1&&args[0].equals("--version")){System.out.println("AlarmasASM v0.3.1 - SQL directo - Java 8 - webhook "+MapeadorWebhook.CONTRATO);return;}int codigo=ejecutar(args);if(codigo!=0)System.exit(codigo);}
- static int ejecutar(String[] args){LogErroresAcotado log=null;AtomicBoolean activo=new AtomicBoolean(true);Thread principal=Thread.currentThread();Thread cierre=new Thread(()->{activo.set(false);principal.interrupt();try{principal.join(15000);}catch(InterruptedException ignored){}},"asm-v031-cierre");boolean hook=false;
+ public static void main(String[] args){if(args.length==1&&args[0].equals("--version")){System.out.println("AlarmasASM v0.3.2 - SQL directo - Java 8 - webhook "+MapeadorWebhook.CONTRATO);return;}int codigo=ejecutar(args);if(codigo!=0)System.exit(codigo);}
+ static int ejecutar(String[] args){LogErroresAcotado log=null;AtomicBoolean activo=new AtomicBoolean(true);Thread principal=Thread.currentThread();Thread cierre=new Thread(()->{activo.set(false);principal.interrupt();try{principal.join(15000);}catch(InterruptedException ignored){}},"asm-v032-cierre");boolean hook=false;
   try {
-   if(args.length!=2||!Arrays.asList("00","01","validar-sql").contains(args[0]))throw new IllegalArgumentException("Uso: java -Djsse.enableCBCProtection=false -jar AlarmasASM-v0.3.1.jar 00|01|validar-sql config/asm-v031.local.properties");
+   if(args.length!=2||!Arrays.asList("00","01","validar-sql").contains(args[0]))throw new IllegalArgumentException("Uso: java -Djsse.enableCBCProtection=false -jar AlarmasASM-v0.3.2.jar 00|01|validar-sql config/asm-v032.local.properties");
    Path archivo=Paths.get(args[1]);Properties p=new Properties();try(Reader r=Files.newBufferedReader(archivo,StandardCharsets.UTF_8)){p.load(r);}log=new LogErroresAcotado(Paths.get(p.getProperty("log.errorsFile","logs/errores-bd.log")));for(String k:p.stringPropertyNames())if(k.toLowerCase(Locale.ROOT).contains("password"))log.secreto(p.getProperty(k));configurar(p);
    BufferedReader entrada=new BufferedReader(new InputStreamReader(System.in));boolean prueba=args[0].equals("validar-sql"),inicial=args[0].equals("00");int horas=0,intervalo=120;boolean webhook=false,cargar=false;
    if(!prueba)new MapeadorWebhook(p);

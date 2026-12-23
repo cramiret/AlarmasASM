@@ -1,3 +1,7 @@
+# Revision historica
+
+Este contrato fue sustituido en v0.3.2. Consultar [el contrato vigente](../../README_V032.md) para Source, SubComponent, InstructionID, escenario, Application/ApplicationType y Summary.
+
 # Contrato webhook aprobado el 17/12/2026
 
 Sustituye el mapeo de cuerpos de la revision inicial para la compilacion SQL v0.2. La captura del cliente es una referencia de datos; no autoriza ejecutar peticiones ni acceder a los enlaces internos. Cristian aprobo estos cambios, con Identifier estable y destino PRE, el 17/12/2026.

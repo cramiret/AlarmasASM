@@ -33,7 +33,7 @@ public final class PruebasContratoWebhook {
         check(j.get("Node").getAsString().equals("BETA_Tour_demo")&&j.get("Componente").equals(j.get("Node"))&&j.get("AlertName").equals(j.get("Node")),"Node y Componente son el tour normalizado");
         check(j.get("InstanceId").getAsString().equals("Paso 5")&&j.get("Summary").getAsString().contains("paso 5"),"Paso consistente entre InstanceId y Summary");
         check(j.get("Component").getAsString().equals("Robot Beta 1")&&j.get("Instancia").equals(j.get("Component")),"Robot en Component e Instancia");
-        check(j.get("Source").getAsString().equals("kapacitor")&&j.get("Application").getAsString().equals("RBISM")&&j.get("ApplicationType").getAsString().equals("PCLD"),"Valores confirmados del cliente");
+        check(j.get("Source").getAsString().equals("ROBOTS_ASM")&&j.get("Application").getAsString().isEmpty()&&j.get("ApplicationType").getAsString().isEmpty(),"Valores confirmados del cliente v0.3.2");
         check(j.get("ComponentType").getAsString().equals("MASM"),"Tecnologia real, no Selenium del ejemplo");
         check(j.get("Severity").getAsString().equals("2"),"WARNING 2 textual");
         check(j.get("Identifier").getAsString().equals("ASM_1_MASM_100031_5"),"Conserva Identifier aprobado");
@@ -45,7 +45,7 @@ public final class PruebasContratoWebhook {
         check(up.get("Summary").getAsString().contains("OK consecutivos: 1"),"Contador UP cuenta recuperaciones");
         for(String ia:new String[]{null,""," \u00a0 "})check(m.mapear(datos(TipoEventoWebhook.WARNING,ia,5,"Robot")).get("AlertDescription").getAsString().contains("Sin clasificación IA disponible"),"IA ausente no inventa clasificacion");
         check(JsonParser.parseString(j.toString()).equals(j),"JSON valido, caracteres y tipos se conservan");
-        String identidad=m.configuracion().toString();p.setProperty("webhook.source","otro-origen");check(!new MapeadorWebhook(p).configuracion().toString().equals(identidad),"Cambiar contrato altera identidad de la cola");check(m.configuracion().get("Source").getAsString().equals("kapacitor"),"Configuracion del mapeador inmutable");
+        String identidad=m.configuracion().toString();p.setProperty("webhook.source","otro-origen");check(!new MapeadorWebhook(p).configuracion().toString().equals(identidad),"Cambiar contrato altera identidad de la cola");check(m.configuracion().get("Source").getAsString().equals("ROBOTS_ASM"),"Configuracion del mapeador inmutable");
         JsonObject viejo=new MapeadorWebhookV1("ISMSQLSRV1").mapear(datos(TipoEventoWebhook.WARNING,"Timeout",5,"Robot"));check(viejo.size()==20&&viejo.get("EventType").getAsString().equals("application")&&viejo.get("Node").getAsString().equals("ISMSQLSRV1"),"Contrato v0.1 separado conserva diario previo");
     }
     static void escenarios()throws Exception {

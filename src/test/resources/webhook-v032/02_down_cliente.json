@@ -1,0 +1,20 @@
+{
+  "EventType": "ROBOTS",
+  "AlertName": "LANPROVA_BETA_MOB_AQX_MASM4_Empreses_Android_A35_r1",
+  "AlertDescription": "El tour LANPROVA_BETA_MOB_AQX_MASM4_Empreses_Android_A35_r1 ha generado un error clasificado por la IA como: Revisión circuito",
+  "Node": "LANPROVA_BETA_MOB_AQX_MASM4_Empreses_Android_A35_r1",
+  "InstanceId": "Paso 3",
+  "Severity": "5",
+  "Source": "ROBOTS_ASM",
+  "ComponentType": "MASM",
+  "Component": "RobotMasmBeta06",
+  "SubComponent": "Externo / Nextret",
+  "Componente": "LANPROVA_BETA_MOB_AQX_MASM4_Empreses_Android_A35_r1",
+  "Instancia": "RobotMasmBeta06",
+  "Identifier": "ASM_1_MASM_100184_3",
+  "Summary": "El tour LANPROVA_BETA_MOB_AQX_MASM4_Empreses_Android_A35_r1 ha generado un error en el paso 3 (3 - Click en la cuenta): clasificado por la IA como: Revisión circuito | El elemento '//*[@text='Cuenta *1207']' no se encontró en el tiempo de espera asignado (15s.). | DOWN | Robot RobotMasmBeta06 | fallos consecutivos: 2 | UTC 2026-12-15T10:18:55Z",
+  "InstructionID": "Webhook_ROBOTS_ASM",
+  "escenario": "Preproduccio",
+  "Application": "",
+  "ApplicationType": ""
+}

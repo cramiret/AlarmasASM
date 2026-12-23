@@ -6,26 +6,32 @@ import java.util.*;
 import java.util.regex.Pattern;
 import net.nextret.alarmas.asm.dominio.ClaveSeguimiento;
 
-/** Contrato del cliente aprobado el 17/12/2026. No realiza conexiones ni modifica el motor. */
+/** Contrato cliente v0.3.2. No realiza conexiones ni modifica el motor. */
 public final class MapeadorWebhook {
-    public static final String CONTRATO = "cliente-20261217";
+    public static final String CONTRATO = "cliente-v032";
     private static final Pattern ESPACIOS = Pattern.compile("[\\s\\p{Z}]+");
-    private final String escenario, source, application, applicationType;
+    private final String eventType, escenario, source, subComponent, instructionId, application, applicationType;
 
     public MapeadorWebhook(Properties p) {
         Objects.requireNonNull(p, "configuracion");
-        escenario = valor(p, "webhook.escenario", "PRE").toUpperCase(Locale.ROOT);
-        if (!Arrays.asList("PRE", "PREPRODUCCION", "PRODUCCION").contains(escenario))
-            throw new IllegalArgumentException("webhook.escenario debe ser PRE, PREPRODUCCION o PRODUCCION");
-        source = valor(p, "webhook.source", "kapacitor");
-        application = valor(p, "webhook.application", "RBISM");
-        applicationType = valor(p, "webhook.applicationType", "PCLD");
+        eventType = valor(p, "webhook.eventType", "ROBOTS", false);
+        escenario = valor(p, "webhook.escenario", "Preproduccio", false);
+        String entorno = escenario.toUpperCase(Locale.ROOT);
+        boolean pre = Arrays.asList("PRE", "PREPRODUCCION", "PREPRODUCCIO").contains(entorno);
+        boolean pro = Arrays.asList("PRODUCCION", "PRODUCCIO").contains(entorno);
+        if (!pre && !pro)
+            throw new IllegalArgumentException("webhook.escenario debe identificar PRE/Preproduccio o PRODUCCION/Produccio");
+        source = valor(p, "webhook.source", "ROBOTS_ASM", false);
+        subComponent = valor(p, "webhook.subComponent", "Externo / Nextret", true);
+        instructionId = valor(p, "webhook.instructionId", "Webhook_ROBOTS_ASM", true);
+        application = valor(p, "webhook.application", "", true);
+        applicationType = valor(p, "webhook.applicationType", "", true);
         String destino = p.getProperty("webhook.url", "").trim();
         if (!destino.isEmpty()) {
             String host = URI.create(destino).getHost();
-            if ("wbhongpr.lacaixa.es".equalsIgnoreCase(host) && escenario.equals("PRODUCCION"))
+            if ("wbhongpr.lacaixa.es".equalsIgnoreCase(host) && !pre)
                 throw new IllegalArgumentException("El endpoint PRE requiere escenario PRE o PREPRODUCCION");
-            if ("wbhongps.lacaixa.es".equalsIgnoreCase(host) && !escenario.equals("PRODUCCION"))
+            if ("wbhongps.lacaixa.es".equalsIgnoreCase(host) && !pro)
                 throw new IllegalArgumentException("El endpoint PRO requiere escenario PRODUCCION");
         }
     }
@@ -34,8 +40,10 @@ public final class MapeadorWebhook {
     public JsonObject configuracion() {
         JsonObject j = new JsonObject();
         j.addProperty("contrato", CONTRATO);
-        j.addProperty("EventType", "ROBOTS");
+        j.addProperty("EventType", eventType);
         j.addProperty("Source", source);
+        j.addProperty("SubComponent", subComponent);
+        j.addProperty("InstructionID", instructionId);
         j.addProperty("Application", application);
         j.addProperty("ApplicationType", applicationType);
         j.addProperty("escenario", escenario);
@@ -47,7 +55,7 @@ public final class MapeadorWebhook {
         ClaveSeguimiento clave = evento.getSeguimiento();
         String tour = ESPACIOS.matcher(evento.getNombreTour().trim()).replaceAll("_");
         JsonObject json = new JsonObject();
-        json.addProperty("EventType", "ROBOTS");
+        json.addProperty("EventType", eventType);
         json.addProperty("AlertName", tour);
         json.addProperty("AlertDescription", descripcion(evento));
         json.addProperty("Node", tour);
@@ -56,13 +64,13 @@ public final class MapeadorWebhook {
         json.addProperty("Source", source);
         json.addProperty("ComponentType", clave.getTecnologia());
         json.addProperty("Component", evento.getNombreRobot());
-        json.addProperty("SubComponent", "");
+        json.addProperty("SubComponent", subComponent);
         json.addProperty("Componente", tour);
         json.addProperty("Instancia", evento.getNombreRobot());
         json.addProperty("Identifier", "ASM_" + clave.getIdCliente() + "_" + clave.getTecnologia()
                 + "_" + clave.getIdTest() + "_" + clave.getIdPaso());
         json.addProperty("Summary", resumen(evento));
-        json.addProperty("InstructionID", "");
+        json.addProperty("InstructionID", instructionId);
         json.addProperty("escenario", escenario);
         json.addProperty("Application", application);
         json.addProperty("ApplicationType", applicationType);
@@ -73,9 +81,7 @@ public final class MapeadorWebhook {
         if (e.getTipo() == TipoEventoWebhook.RECUPERACION)
             return "Recuperacion confirmada del tour " + e.getNombreTour()
                     + " en el paso " + e.getSeguimiento().getIdPaso() + ".";
-        String clase = e.getClaseErrorIa();
-        if (vacio(clase)) clase = "Sin clasificación IA disponible";
-        return "El tour " + e.getNombreTour() + " ha generado un error clasificado por la IA como: " + clase.trim();
+        return "El tour " + e.getNombreTour() + " ha generado un error clasificado por la IA como: " + claseIa(e);
     }
 
     private static String resumen(DatosEventoWebhook e) {
@@ -87,7 +93,8 @@ public final class MapeadorWebhook {
         else {
             String error = vacio(e.getDescripcionError()) ? "Fallo detectado con idError="
                     + e.getIdErrorResultado() + "." : e.getDescripcionError();
-            texto = "El tour " + e.getNombreTour() + " ha generado un error en el " + paso + ": " + error;
+            texto = "El tour " + e.getNombreTour() + " ha generado un error en el " + paso
+                    + ": clasificado por la IA como: " + claseIa(e) + " | " + error;
         }
         return texto + " | " + e.getTipo().name() + " | Robot " + e.getNombreRobot()
                 + " | " + (up ? "OK consecutivos" : "fallos consecutivos") + ": " + e.getEjecucionesConsecutivas()
@@ -95,9 +102,13 @@ public final class MapeadorWebhook {
     }
 
     private static boolean vacio(String s) { return s == null || ESPACIOS.matcher(s).replaceAll("").isEmpty(); }
-    private static String valor(Properties p, String key, String defecto) {
+    private static String claseIa(DatosEventoWebhook e) {
+        return vacio(e.getClaseErrorIa()) ? "Sin clasificación IA disponible" : e.getClaseErrorIa().trim();
+    }
+    private static String valor(Properties p, String key, String defecto, boolean permiteVacio) {
         String s = p.getProperty(key, defecto).trim();
-        if (s.isEmpty() || s.length() > 128) throw new IllegalArgumentException("Valor webhook invalido: " + key);
+        if ((!permiteVacio && s.isEmpty()) || s.length() > 128 || s.matches("(?s).*\\p{Cntrl}.*"))
+            throw new IllegalArgumentException("Valor webhook invalido: " + key);
         return s;
     }
 }
